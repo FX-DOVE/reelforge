@@ -1,5 +1,5 @@
 # HyperFrames (Apache-2.0) shot animator: HTML+GSAP compositions → MP4 in headless Chrome.
-# Local only: no HeyGen cloud, no publish, no transcribe (non-Meta Whisper), no telemetry.
+# Local only: no HeyGen cloud, no publish, no cloud transcription, no telemetry.
 FROM node:22-bookworm-slim
 ENV HYPERFRAMES_SKIP_SKILLS=1 DO_NOT_TRACK=1 PRODUCER_LOW_MEMORY_MODE=true NODE_ENV=production
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg ca-certificates fonts-dejavu-core fonts-liberation \

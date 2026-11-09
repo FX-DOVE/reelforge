@@ -34,7 +34,7 @@ export async function POST(req: Request) {
     const dur = await probeDuration(file).catch(() => 0);
     if (dur > MAX_SECONDS) return NextResponse.json({ error: "Clip too long (max 60 seconds)." }, { status: 413 });
     const raw = await transcribe(file);
-    return NextResponse.json({ text: punctuate(raw), raw, seconds: +dur.toFixed(1), ms: Date.now() - t0, model: "Meta wav2vec2-base-960h" });
+    return NextResponse.json({ text: punctuate(raw), raw, seconds: +dur.toFixed(1), ms: Date.now() - t0, model: "ReelForge speech recognition" });
   } catch (e) {
     return NextResponse.json(
       { error: "Couldn't transcribe that clip. Please try again.", detail: String((e as Error).message).slice(0, 120) },

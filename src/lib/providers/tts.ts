@@ -153,7 +153,7 @@ const mms: TTSProvider = {
 };
 
 /**
- * Hackathon rule: every runtime AI model must be Meta's.
+ * Model policy (META_ONLY): every runtime AI model must come from the primary provider.
  * Third-party voices stay behind THIRD_PARTY_TTS=on AND Meta-models-only switched off.
  * While META_ONLY is on (the default) Edge, ElevenLabs, xAI and OpenAI-compatible TTS cannot run.
  */

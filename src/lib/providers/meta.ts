@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { ENGINE_NAME } from "../brand";
 import path from "node:path";
 import { contributorOn, fallbackKey, fallbackName, getConfig, llmChain, type LlmTask, type Provider } from "../config";
 import { mockImage } from "./mock-image";
@@ -23,7 +24,7 @@ async function metaFetch(p: string, body: unknown, isForm = false) {
     headers: { Authorization: `Bearer ${getConfig("META_API_KEY")}`, ...(isForm ? {} : { "Content-Type": "application/json" }) },
     body: isForm ? (body as FormData) : JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(`Meta API ${p} ${res.status}: ${(await res.text()).slice(0, 400)}`);
+  if (!res.ok) throw new Error(`AI API ${p} ${res.status}: ${(await res.text()).slice(0, 400)}`);
   return res.json();
 }
 
@@ -229,7 +230,8 @@ export async function structured<T>(
     ],
     { json: true, task, model: llmChain(task)[0] === "meta" ? model : undefined },
   );
-  return { data: parseJson<T>(out.text), source: out.provider };
+  // user-facing "written by" label: the studio engine, never the vendor (the usage log keeps the real provider)
+  return { data: parseJson<T>(out.text), source: ENGINE_NAME };
 }
 
 const SIZES: Record<string, string> = { "9:16": "1024x1792", "16:9": "1792x1024", "1:1": "1024x1024", "4:5": "1024x1280" };
@@ -273,7 +275,7 @@ export async function generateImage(opts: {
   const d = r.data?.[0];
   if (d?.b64_json) fs.writeFileSync(opts.outFile, Buffer.from(d.b64_json, "base64"));
   else if (d?.url) fs.writeFileSync(opts.outFile, Buffer.from(await (await fetch(d.url)).arrayBuffer()));
-  else throw new Error("Muse Image returned no image");
+  else throw new Error("The image engine returned no image");
   record("image", "Meta Muse", model, undefined, 1);
   return "meta";
 }

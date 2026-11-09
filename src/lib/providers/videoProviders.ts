@@ -130,7 +130,7 @@ export const PRESETS: Record<Exclude<VideoType, "mock">, Partial<VideoProviderCf
 };
 const DEMO: VideoProviderCfg = {
   id: "demo",
-  name: "Motion over Muse Image stills (local FFmpeg)",
+  name: "Studio motion over storyboard stills (local FFmpeg)",
   type: "mock",
   enabled: true,
   baseUrl: "",
@@ -142,15 +142,15 @@ const DEMO: VideoProviderCfg = {
   costPerSec: 0,
 };
 
-/** Hackathon gating: while Meta-models-only is on, no third-party video provider can run, including Runpod/LTX. The beta switch only applies when that rule is off. */
+/** Model policy gating: while META_ONLY is on, no third-party video provider can run, including Runpod/LTX. The beta switch only applies when that rule is off. */
 export function allowed(p: { type: VideoType; id: string; enabled?: boolean }) {
   if (p.type === "mock") return true;
   if (metaOnly()) return false;
   if (p.type === "runpod") return motionBeta() && !!providerKey(p.id);
   return p.type === "ltx-comfy" || !!providerKey(p.id);
 }
-/** What regular users see: never a model or vendor name for the beta motion provider. */
-export const shownName = (p: { type: string; name: string }) => (p.type === "runpod" ? "Video motion" : p.name);
+/** What regular users see: never a model or vendor name for any video provider. */
+export const shownName = (p: { type: string; name: string }) => (p.type === "runpod" ? "Video motion" : p.type === "mock" ? "Studio motion" : "Video engine");
 export function listProviders(): VideoProviderCfg[] {
   const raw = db.getSetting("VIDEO_PROVIDERS");
   let list: VideoProviderCfg[] = [];
@@ -204,20 +204,36 @@ export const adminView = () =>
   listProviders().map((p) => ({
     ...p,
     key: providerKey(p.id) ? mask(providerKey(p.id)!) : "",
-    blocked: !allowed(p) && p.type !== "mock" ? (metaOnly() ? META_ONLY_NOTE : p.type === "runpod" ? "Off — turn on Settings → Hackathon rules → Video motion (beta) (and turn Meta models only off)" : undefined) : undefined,
+    blocked: !allowed(p) && p.type !== "mock" ? (metaOnly() ? META_ONLY_NOTE : p.type === "runpod" ? "Off — turn on Admin → Platform → Model policy → Video motion (beta) (and turn the in-house-only policy off)" : undefined) : undefined,
   }));
-export const publicView = () =>
-  listProviders()
+/** Users never see vendor or model names here — only neutral studio-engine labels. */
+export const publicView = () => {
+  let n = 0;
+  return listProviders()
     .filter((p) => p.enabled && allowed(p))
-    .map(({ id, name, type, model, maxDuration, aspects, firstLast, i2v, costPerSec }) =>
+    .map(({ id, type, maxDuration, aspects, firstLast, i2v, costPerSec }) =>
       type === "runpod"
         ? { id, name: "Video motion", type: "motion", model: "idea → finished film", maxDuration, aspects, firstLast, i2v, costPerSec, ready: true }
-        : { id, name, type, model, maxDuration, aspects, firstLast, i2v, costPerSec, ready: type === "mock" || !!providerKey(id) || type === "ltx-comfy" },
+        : type === "mock"
+          ? { id, name: "Studio motion", type, model: "camera moves over storyboard frames", maxDuration, aspects, firstLast, i2v, costPerSec, ready: true }
+          : {
+              id,
+              name: ++n > 1 ? `Video engine ${n}` : "Video engine",
+              type,
+              model: "cinematic clips",
+              maxDuration,
+              aspects,
+              firstLast,
+              i2v,
+              costPerSec,
+              ready: !!providerKey(id) || type === "ltx-comfy",
+            },
     );
+};
 
 /** Ordered list to try for a project: its chosen provider first, then the rest in Admin order; demo motion last. */
 export function chain(choice?: string) {
-  // hackathon rules: no third-party video models — Ken Burns / parallax / crossfade motion over Muse Image stills only
+  // model policy: no external video models — Ken Burns / parallax / crossfade motion over the storyboard stills only
   const all = listProviders().filter((p) => p.enabled && allowed(p));
   const first = all.filter((p) => p.id === choice);
   const rest = all.filter((p) => p.id !== choice && p.type !== "mock");

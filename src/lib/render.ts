@@ -96,7 +96,7 @@ export async function clarityShot(pid: string, shotId: string) {
         const v = clarity(text, heard);
         werV = v.wer;
         cerV = v.cer;
-        source = "Meta wav2vec2 (facebook/wav2vec2-base-960h)";
+        source = "ReelForge speech recognition";
         if (!v.pass) issues.push(`unclear (WER ${(v.wer * 100).toFixed(0)}%, CER ${(v.cer * 100).toFixed(0)}%: heard "${heard.slice(0, 80)}")`);
       } catch (e) {
         source = `pace only (STT: ${(e as Error).message.slice(0, 60)})`;
@@ -442,7 +442,7 @@ export async function renderProject(projectId: string) {
     let hfUsed = 0;
     const hfFails: string[] = [];
     if ((await hfAvailable()) && !shotsOf(p).some((x) => x.motionSpec)) {
-      await setRender(p.id, { progress: 4, message: "Muse Spark is designing the motion" });
+      await setRender(p.id, { progress: 4, message: "Designing the motion" });
       await composeScenes(p).catch(() => null);
       p = db.getProject(p.id) || p;
     }
@@ -610,7 +610,7 @@ export async function renderProject(projectId: string) {
       srtUrl: subs.length ? mediaUrl(srtOut) : undefined,
       motion: hfUsed ? `HyperFrames ${hfUsed}/${list.length} shots` : "FFmpeg motion",
     });
-    await setRender(p.id, { progress: 95, message: "Muse is reviewing the cut" });
+    await setRender(p.id, { progress: 95, message: "Reviewing the cut" });
     const review = await reviewCut(db.getProject(p.id)!, t);
     const speech = (await Promise.all(list.map((s) => (s.audioUrl && fs.existsSync(mediaPath(s.audioUrl)) ? probeDuration(mediaPath(s.audioUrl)) : 0)))).reduce(
       (a, b) => a + b,
@@ -673,7 +673,7 @@ async function reviewCut(p: Project, total: number) {
   notes.push(noFrame.length ? `⚠ Shot(s) ${noFrame.map((r) => r.i).join(", ")} have no frame (rendered black).` : "✓ Every shot has a frame.");
   const bad = rows.filter((r) => r.continuity === false);
   notes.push(bad.length ? `⚠ Continuity flags on shot(s) ${bad.map((r) => r.i).join(", ")}.` : "✓ No open continuity flags.");
-  return notes.map((n) => "• " + n).join("\n") + "\n(Demo heuristic review — Muse Spark reviews the cut when a Meta key is set.)";
+  return notes.map((n) => "• " + n).join("\n") + "\n(Demo heuristic review — the full AI review runs once an AI key is set in Admin.)";
 }
 
 // ───────────────────────── Prompt-to-edit ─────────────────────────
@@ -730,7 +730,7 @@ export async function aiEdit(p: Project, prompt: string) {
         ops,
         reply: ops.length
           ? `Applied ${ops.length} change(s): ${ops.map((o) => o.op).join(", ")}.`
-          : "Demo mode understands: 'make shot 2 longer', 'move shot 3 to 1', 'remove shot 4', 'tension music', 'turn off subtitles', 'Nigerian female narrator'. Add a Meta key for free-form edits.",
+          : "Demo mode understands: 'make shot 2 longer', 'move shot 3 to 1', 'remove shot 4', 'tension music', 'turn off subtitles', 'Nigerian female narrator'. Add an AI key in Admin for free-form edits.",
       };
     },
   );

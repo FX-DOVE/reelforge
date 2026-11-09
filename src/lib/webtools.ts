@@ -62,7 +62,7 @@ export async function webSearch(query: string, step: (t: string) => void = () =>
   if (!res.length) return "No web results (search engine unreachable right now).";
   step(`${res.length} results — reading the top pages`);
   const pages = await Promise.all(res.slice(0, 4).map(async (r) => ({ ...r, text: await readPage(r.url) })));
-  step("Muse Spark is summarising the sources…");
+  step("Summarising the sources…");
   const src =
     pages.map((p, i) => `[${i + 1}] ${p.title} — ${p.url}\n${p.text || p.snippet}`).join("\n\n") +
     "\n\nOTHER RESULTS:\n" +
@@ -92,7 +92,7 @@ export async function writeDoc(
   o: { ownerId: string; workspace: string; instruction: string; kind: string; title?: string; context?: string },
   step: (t: string) => void = () => {},
 ) {
-  step(`Muse Spark is writing the ${o.kind}…`);
+  step(`Writing the ${o.kind}…`);
   const r = await chatP(
     [
       {

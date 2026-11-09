@@ -14,9 +14,9 @@ export function quotaLimits() {
 /** null = allowed. Otherwise a message safe to show the user. */
 export function decideQuota(hourlyCount: number, dailyCount: number, hourly: number, daily: number): string | null {
   if (hourly > 0 && hourlyCount >= hourly)
-    return `Hourly AI limit reached (${hourly} Meta calls per hour on this account). Wait a bit, or ask an admin to raise Usage limits.`;
+    return `Hourly AI limit reached (${hourly} AI calls per hour on this account). Wait a bit, or ask an admin to raise Usage limits.`;
   if (daily > 0 && dailyCount >= daily)
-    return `Daily AI limit reached (${daily} Meta calls per day on this account). Ask an admin to raise Usage limits if this project needs more.`;
+    return `Daily AI limit reached (${daily} AI calls per day on this account). Ask an admin to raise Usage limits if this project needs more.`;
   return null;
 }
 

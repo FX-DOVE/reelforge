@@ -311,7 +311,7 @@ function ShotEditor({
           sh.continuity.state === "checking" || sh.continuity.state === "fixing" ? (
             <p className="mt-2 text-xs text-ink-300">
               {sh.continuity.state === "fixing"
-                ? `Auto-fixing (attempt ${sh.continuity.attempts || 1}) with a Muse Image edit anchored on the approved references…`
+                ? `Auto-fixing (attempt ${sh.continuity.attempts || 1}) with an image edit anchored on the approved references…`
                 : "Reviewing against the character, prop and location bibles…"}
             </p>
           ) : sh.continuity.ok ? (

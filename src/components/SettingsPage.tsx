@@ -245,7 +245,7 @@ function VoiceSetting() {
       <div className="min-w-0 flex-1">
         <div className="font-medium">Voice input</div>
         <div className="text-sm text-ink-400">
-          Tap the mic and talk. Your words are turned into text on ReelForge’s own server with Meta’s speech model. Turn this on to send voice messages to the
+          Tap the mic and talk. Your words are turned into text on ReelForge’s own servers by our speech engine. Turn this on to send voice messages to the
           agent straight away instead of editing first.
         </div>
       </div>

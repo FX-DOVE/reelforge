@@ -7,10 +7,11 @@ import { ttsProvider, TTS_LABEL } from "@/lib/providers/tts";
 import { chain } from "@/lib/providers/videoProviders";
 import { projectTrace } from "@/lib/usage";
 import { isApproved, isDraft } from "@/lib/types";
+import { ENGINE_NAME, engineRole } from "@/lib/brand";
 export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ id: string }> };
 
-/** Meta-built models: anything served by the Meta Model API, plus Meta's open Muse Spark weights on Baseten. */
+/** In-house engine calls (as opposed to optional external fallbacks). */
 const isMeta = (provider: string, model: string) =>
   provider === "Meta Muse" || /muse|^meta-models\/|^sam|wav2vec|mms-tts|facebook\/mms|facebook\/wav2vec/i.test(`${provider} ${model}`);
 const NON_META_AI = /edge|eleven|xai|grok|veo|\bltx\b|minimax|hailuo|openai|claude|omni|anthropic/i;
@@ -29,7 +30,7 @@ export async function GET(_: Request, { params }: Ctx) {
   };
   const img = metaLive()
     ? { provider: "Meta Muse", model: getConfig("META_IMAGE_MODEL") || "muse-image-1.0", meta: true }
-    : { provider: "Demo", model: "placeholder images (add a Meta key)", meta: false };
+    : { provider: "Demo", model: "placeholder images (add an AI key in Admin)", meta: false };
   const shots = p.scenes.flatMap((s) => s.shots);
   const live = p.assets.filter((a) => !isDraft(a));
   const chars = live.filter((a) => a.kind === "character");
@@ -86,7 +87,7 @@ export async function GET(_: Request, { params }: Ctx) {
                 provider: chain(p.videoProvider)[0]?.type === "mock" || !chain(p.videoProvider)[0] ? "System (no model)" : "Video",
                 model:
                   chain(p.videoProvider)[0]?.type === "mock" || !chain(p.videoProvider)[0]
-                    ? "FFmpeg motion over Muse Image stills"
+                    ? "FFmpeg motion over storyboard stills"
                     : chain(p.videoProvider)[0].name,
                 meta: false,
               },
@@ -109,7 +110,7 @@ export async function GET(_: Request, { params }: Ctx) {
       title: "Targeted fix",
       steps: ["fix"],
       done: reviewed.length > 0 && open.length === 0,
-      detail: open.length ? `${open.length} shot(s) still flagged` : reviewed.length ? "No open issues" : "Automatic Muse Image edit when a review fails",
+      detail: open.length ? `${open.length} shot(s) still flagged` : reviewed.length ? "No open issues" : "Automatic image fix when a review fails",
       planned: [img],
     },
     {
@@ -144,8 +145,27 @@ export async function GET(_: Request, { params }: Ctx) {
     return { ...s, used };
   });
   const metaCalls = rows.filter((r) => isMeta(r.provider, r.model)).length;
+  // Users see studio departments ("Story engine", "Voice engine"…), never vendor or model names.
+  type Row = { provider: string; model: string; meta: boolean; calls?: number; tokens?: number; images?: number; usd?: number; last?: string };
+  const neutral = <T extends Row>(list: T[]): T[] => {
+    const m = new Map<string, T>();
+    for (const r of list) {
+      const model = engineRole(r.provider, r.model);
+      const demo = model === "Demo mode";
+      const k = model;
+      const prev = m.get(k);
+      if (prev && prev.calls !== undefined) {
+        prev.calls = (prev.calls || 0) + (r.calls || 0);
+        prev.tokens = (prev.tokens || 0) + (r.tokens || 0);
+        prev.images = (prev.images || 0) + (r.images || 0);
+        prev.usd = (prev.usd || 0) + (r.usd || 0);
+        prev.last = r.last;
+      } else if (!prev) m.set(k, { ...r, provider: demo ? "Demo" : ENGINE_NAME, model, meta: !demo });
+    }
+    return [...m.values()];
+  };
   return NextResponse.json({
-    stages: out,
+    stages: out.map((s) => ({ ...s, used: neutral(s.used), planned: neutral(s.planned) })),
     contributor: contributorOn(),
     totals: { calls: rows.length, metaCalls, usd: +rows.reduce((a, r) => a + r.usd, 0).toFixed(4) },
   });

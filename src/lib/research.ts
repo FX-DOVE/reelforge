@@ -1,11 +1,12 @@
 import { deskContext } from "./desk";
+import { ENGINE_NAME } from "./brand";
 import { claimDesk } from "./deskLease";
 import { runComputerUse } from "./computer";
 import { nanoid } from "nanoid";
 import type { Browser, BrowserContext, Page } from "playwright-core";
 import path from "node:path";
 import { DATA_DIR } from "./db";
-import { getConfig, llmChain, llmLabel } from "./config";
+import { getConfig, llmChain } from "./config";
 import { db } from "./db";
 import { chatP, llmLive, metaLive, parseJson, type Msg } from "./providers/meta";
 import { enterStep } from "./usage";
@@ -756,7 +757,7 @@ async function wonderLoop(s: Session, page: Page) {
   const base = (getConfig("META_BASE_URL") || "https://api.meta.ai/v1").replace(/\/$/, "");
   const key = getConfig("META_API_KEY");
   const model = getConfig("META_AGENT_MODEL") || "muse-spark-1.3";
-  s.provider = `Meta Muse · ${model} (computer use)`;
+  s.provider = "ReelForge AI · computer use";
   await goto(page, s.task === "watch" && s.url ? s.url : "https://www.youtube.com");
   await log(s, page, "Open YouTube");
   const call = async (body: unknown) => {
@@ -765,7 +766,7 @@ async function wonderLoop(s: Session, page: Page) {
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
-    if (!r.ok) throw new Error("Muse Wonder " + r.status + " " + (await r.text()).slice(0, 300));
+    if (!r.ok) throw new Error("Computer use " + r.status + " " + (await r.text()).slice(0, 300));
     return r.json();
   };
   const tools = [{ type: "computer", display_width: W, display_height: H, environment: "browser" }];
@@ -834,7 +835,7 @@ async function deskWonder(s: Session, brief: string, steps = s.maxSteps) {
       if (last && st.screen) last.shot = st.screen;
     },
   });
-  s.provider = `Meta Muse · ${r.model} (computer use on Reel’s computer)`;
+  s.provider = "ReelForge AI · computer use on Reel’s computer";
   if (r.text) s.findings.push(`Agent notes: ${r.text.slice(0, 3000)}`);
   if (r.stopped === "safety") {
     s.needsUser = "safety";
@@ -1025,7 +1026,7 @@ export function startResearch(o: {
     trending: [],
     frames: [],
     mode,
-    provider: llmLive() ? llmLabel() : "demo",
+    provider: llmLive() ? ENGINE_NAME : "demo",
     maxSteps: Math.min(40, Math.max(3, o.maxSteps || parseInt(getConfig("RESEARCH_MAX_STEPS") || "14"))),
     startedAt: new Date().toISOString(),
     auto: o.auto,
@@ -1061,7 +1062,7 @@ export function startResearch(o: {
           try {
             await deskWonder(s, TASK_BRIEF.topic(s) + " Keep it quick (max ~8 actions) and finish with 5 bullet findings.", 8);
           } catch (e) {
-            await log(s, null, "Meta computer use unavailable — continuing with the scripted pass", (e as Error).message.slice(0, 200), "error");
+            await log(s, null, "Computer use unavailable — continuing with the scripted pass", (e as Error).message.slice(0, 200), "error");
           }
         }
         await topicResearch(s, page);
@@ -1076,14 +1077,14 @@ export function startResearch(o: {
             `${TASK_BRIEF[s.task](s)} Finish with concise research notes (findings, title patterns, thumbnail patterns, hooks, story ideas).`,
           );
         } catch (e) {
-          await log(s, null, "Meta computer use failed — switching to the vision agent", (e as Error).message.slice(0, 200), "error");
+          await log(s, null, "Computer use failed — switching to the vision agent", (e as Error).message.slice(0, 200), "error");
           await llmLoop(s, page);
         }
       } else if (mode === "meta-wonder") {
         try {
           await wonderLoop(s, page);
         } catch (e) {
-          await log(s, null, "Meta computer use unavailable — switching to vision agent", (e as Error).message.slice(0, 200), "error");
+          await log(s, null, "Computer use unavailable — switching to vision agent", (e as Error).message.slice(0, 200), "error");
           await llmLoop(s, page);
         }
       } else if (mode === "llm-agent") await llmLoop(s, page);

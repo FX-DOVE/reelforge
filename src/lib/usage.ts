@@ -176,7 +176,7 @@ export function anonymizeProject(pid: string) {
 export function projectTrace(pid: string) {
   return rows().filter((r) => r.pid === pid);
 }
-/** Non-Meta engines must not show up as active usage while the hackathon switch is on. */
+/** External engines must not show up as active usage while the model policy (META_ONLY) is on. */
 const NON_META_LOG = /edge|eleven|xai|grok|veo|\bltx\b|minimax|hailuo|openai|claude|omni|anthropic/i;
 export function usageReport(days = 30) {
   const since = Date.now() - days * 864e5;

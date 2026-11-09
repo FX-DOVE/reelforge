@@ -12,11 +12,11 @@ const POINTS = [
   ],
   [
     "What powers it",
-    "Meta Muse Spark and Muse Wonder write, direct and review continuity. Muse Image paints the frames. Self-hosted Meta MMS-TTS voices each line, and Meta wav2vec2 checks that the line is clear.",
+    "ReelForge’s own studio engine. One part writes, directs and reviews continuity; another paints every frame in your film’s style; the voice engine performs each line and then listens back to make sure it lands clearly.",
   ],
   [
     "Where we are",
-    "ReelForge started as an entry to the Meta Global AI Developer Hackathon 2026 and is in public beta. Expect rough edges — and fast improvements.",
+    "ReelForge is an independent studio in public beta, built and run by a filmmaker who wanted better tools. Expect rough edges — and fast improvements.",
   ],
 ];
 

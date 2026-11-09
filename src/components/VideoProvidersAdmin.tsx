@@ -30,7 +30,7 @@ const TYPE_LABEL: Record<VType, string> = {
   veo: "Google Veo",
   fal: "fal.ai",
   replicate: "Replicate",
-  runpod: "Video motion (beta) — LTX-2.5 via Runpod, non-Meta, off during judging",
+  runpod: "Video motion (beta) — self-hosted GPU worker",
   mock: "Demo motion (local)",
 };
 const ASPECTS = ["16:9", "9:16", "1:1", "4:5"];
@@ -121,7 +121,7 @@ export function VideoProvidersAdmin({ toast }: { toast: (m: string, err?: boolea
         <h2 className="font-semibold">Video providers</h2>
         <a href="/docs/ltx" target="_blank" className="btn-ghost h-8 text-xs">
           <BookOpen className="h-3.5 w-3.5" />
-          Host LTX on a GPU
+          Host a video model on a GPU
         </a>
         <button className="btn-primary ml-auto" disabled={!dirty || busy} onClick={save}>
           {busy ? <Spinner /> : <Save className="h-4 w-4" />}Save
@@ -133,8 +133,8 @@ export function VideoProvidersAdmin({ toast }: { toast: (m: string, err?: boolea
       </p>
       {list.some((p) => p.blocked) && (
         <p className="mb-4 rounded-xl border border-amber-400/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
-          Third-party video models are disabled under the hackathon rules (Meta models only). Shots are animated locally with FFmpeg — Ken Burns, parallax and
-          crossfades over Muse Image stills. Settings are kept; turn off “Meta models only” in Hackathon rules to use them.
+          External video models are disabled by the model policy (primary-provider models only). Shots are animated locally with FFmpeg — Ken Burns, parallax
+          and crossfades over the storyboard stills. Settings are kept; turn off “Primary-provider models only” in Platform → Model policy to use them.
         </p>
       )}
       <div className="space-y-3">
@@ -144,7 +144,7 @@ export function VideoProvidersAdmin({ toast }: { toast: (m: string, err?: boolea
               <span className="badge bg-white/10 text-ink-300">{i + 1}</span>
               <input className="input h-9 min-w-0 flex-1 sm:max-w-xs" value={p.name} onChange={(e) => upd(i, { name: e.target.value })} />
               <span className="text-xs text-ink-400">{TYPE_LABEL[p.type]}</span>
-              {p.blocked && <span className="text-[11px] text-amber-300">Disabled — hackathon rules</span>}
+              {p.blocked && <span className="text-[11px] text-amber-300">Disabled — model policy</span>}
               <label className="ml-auto flex items-center gap-1.5 text-xs">
                 <input type="checkbox" checked={p.enabled} onChange={(e) => upd(i, { enabled: e.target.checked })} />
                 Enabled

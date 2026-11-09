@@ -9,7 +9,7 @@ services:
     deploy:
       resources:
         limits: { cpus: "1.0", memory: 1536M }
-  # Self-hosted Meta speech: MMS-TTS (facebook/mms-tts-*) and wav2vec2 (facebook/wav2vec2-base-960h).
+  # Self-hosted voice service: text-to-speech + speech recognition for the clarity check.
   # The app reaches it as http://tts:8000 (MMS_TTS_URL). Internal only.
   tts:
     build: ./services/mms-tts

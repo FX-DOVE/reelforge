@@ -127,8 +127,8 @@ export function ProjectRail({
         >
           <Workflow className="h-4 w-4 shrink-0 text-sky-300" />
           {!mini && <span className="flex-1 text-left">Pipeline</span>}
-          {!mini && <span className="text-[10px] text-sky-300">Built with Meta</span>}
-          {mini && <Tip text="Pipeline · Built with Meta" />}
+          {!mini && <span className="text-[10px] text-sky-300">How it was made</span>}
+          {mini && <Tip text="Pipeline · how it was made" />}
         </button>
       </nav>
       <div className={`mt-auto space-y-3 border-t border-white/[0.06] text-xs text-ink-400 ${mini ? "flex flex-col items-center p-2" : "p-4"}`}>

@@ -1,5 +1,7 @@
-# ReelForge voice service (Meta models, self-hosted, CPU)
-- POST /tts {text, lang} -> wav. Meta MMS-TTS `facebook/mms-tts-{eng,yor,hau,ibo,pcm}` (eng preloaded, others lazy).
-- POST /stt (16 kHz wav) -> {text}. Meta `facebook/wav2vec2-base-960h` (lazy) for the dialogue-clarity check.
-- Licence: MMS-TTS weights are CC-BY-NC 4.0 (non-commercial). wav2vec2-base-960h is Apache-2.0.
-Internal network only; 1 thread, nice 10.
+# ReelForge voice service (self-hosted, CPU)
+
+- `POST /tts {text, lang}` → WAV. English preloaded; Yoruba, Hausa, Igbo and Nigerian Pidgin load on first use.
+- `POST /stt` (16 kHz WAV) → `{text}`. Used for the dialogue-clarity check and voice input.
+- Licence: the bundled voice weights are for non-commercial use only; the speech-recognition weights are Apache-2.0. See the model cards referenced in `app.py`.
+
+Internal network only; 1 thread, `nice 10`.

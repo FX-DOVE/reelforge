@@ -150,9 +150,9 @@ async function runReport(r: YtReport, o: { topic: string; audience?: string; min
   // autocomplete demand
   const ac = [...new Set([...(await suggest(r.topic)), ...(await suggest(r.topic.split(" ").slice(0, 2).join(" ")))])];
   r.autocomplete = ac; step(`${ac.length} YouTube autocomplete phrases`); save(r);
-  if (!llmLive()) throw new Error("No Meta key — add it in Admin to generate titles and scripts.");
+  if (!llmLive()) throw new Error("No AI key yet — add one in Admin to generate titles and scripts.");
   const brief = c.vids.slice(0, 25).map((v, i) => `${i + 1}. "${v.title}" — ${v.channel} · ${v.views.toLocaleString("en")} views · ${v.vph ?? "?"} views/h · outlier ${v.outlier ?? "?"}x · ${v.published || ""}${v.tags?.length ? ` · tags: ${v.tags.slice(0, 10).join(", ")}` : ""}`).join("\n");
-  step("Muse Spark is comparing titles and hooks across the competitors…");
+  step("Comparing titles and hooks across the competitors…");
   const mins = o.minutes || (r.format === "shorts" ? 1 : 8);
   const res = await chatP([{ role: "system", content: `You are a YouTube growth strategist (like vidIQ / 1of10) for the niche given. Study ONLY the competitor data provided: which title patterns, emotional triggers, numbers, curiosity gaps and keywords drive the highest views/hour and outlier scores. Return JSON only:
 {"insights":"4-6 sentences: what is working in this niche and why, citing specific competitor titles/outliers",
@@ -169,7 +169,7 @@ async function runReport(r: YtReport, o: { topic: string; audience?: string; min
   const sres = await chatP([{ role: "system", content: `You are a YouTube scriptwriter who maximises audience retention. Write an ORIGINAL ${mins}-minute script (~${Math.round(mins * 150)} spoken words) for the chosen title. Return JSON only: {"hook":"the first 15 seconds verbatim — a pattern interrupt + open loop that pays off the title promise","body":"the full script after the hook, with [SCENE]/[B-ROLL]/[ON SCREEN] cues and speaker names where characters talk; re-hooks every ~60-90s; ends with a CTA","retention":["5-8 short notes naming each retention device you used and where"]}` }, { role: "user", content: `Title: ${r.titles[0]?.title || r.topic}\nNiche: ${r.topic}\nWhat works in the niche: ${r.insights}\nTop competitor titles: ${c.vids.slice(0, 8).map((v) => v.title).join(" | ")}` }], { json: true, temperature: 0.7, task: "director" });
   r.script = parseJson(sres.text); step("Script written"); save(r);
   if (o.mockup !== false && r.thumbnails?.length) {
-    step("Muse Image is drawing a thumbnail mockup for concept 1…");
+    step("Drawing a thumbnail mockup for concept 1…");
     const t = r.thumbnails[0];
     try { const how = await generateImage({ prompt: `YouTube thumbnail, 16:9, high contrast, bold readable large text "${t.text}". ${t.composition}. Colours: ${t.colors}. Emotion: ${t.emotion}. Topic: ${r.topic}. Clean, punchy, professional.`, aspect: "16:9", outFile: thumbPath(r.ownerId, r.id, 1) }); if (how === "meta") t.image = `/api/ytintel/${r.id}/thumb/1`; } catch (e) { step(`Thumbnail mockup failed: ${(e as Error).message.slice(0, 80)}`); }
   }

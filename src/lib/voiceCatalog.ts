@@ -52,7 +52,7 @@ export function voiceShape(id?: string): { pitch: number; tempo: number } {
   return { pitch: +(0.96 + j).toFixed(3), tempo: +(1 + j / 2).toFixed(3) };
 }
 
-export const voiceLabel = (id?: string) => VOICES.find((v) => v.id === canonicalVoice(id))?.label || "Meta MMS";
+export const voiceLabel = (id?: string) => VOICES.find((v) => v.id === canonicalVoice(id))?.label || "Studio voice";
 
 /** espeak-ng (offline, not an AI model) uses this only to pick a formant. */
 export const shapeIsFemale = (id?: string) =>

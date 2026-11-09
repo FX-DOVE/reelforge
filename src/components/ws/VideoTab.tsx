@@ -153,8 +153,8 @@ export function VideoTab({ p, act, busy, voices, patch, next }: TabProps & { pat
           <div className="panel p-5">
             <span className="label">Voiceover</span>
             <p className="text-xs text-ink-400">
-              Provider: <b className="text-white">{live?.ttsLabel || "Meta MMS-TTS (facebook/mms-tts)"}</b>. Dialogue clarity is checked with{" "}
-              <b className="text-white">{live?.sttLabel || "Meta wav2vec2 (facebook/wav2vec2-base-960h)"}</b>. Characters use the voice shape on their asset card.
+              Voiced by <b className="text-white">{live?.ttsLabel || "ReelForge voice engine"}</b>. Dialogue clarity is checked with{" "}
+              <b className="text-white">{live?.sttLabel || "ReelForge speech recognition"}</b>. Characters use the voice shape on their asset card.
             </p>
             {p.mode !== "drama" || shots.some((s) => s.narration) ? (
               <div className="mt-3">

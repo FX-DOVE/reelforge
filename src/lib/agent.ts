@@ -1,4 +1,5 @@
 import { nanoid } from "nanoid";
+import { ENGINE_NAME } from "./brand";
 import { db } from "./db";
 import { chatP, chatStream, llmLive, parseJson, type Msg } from "./providers/meta";
 import { brainstormStream } from "./brainstorm";
@@ -377,7 +378,7 @@ export const TOOLS: Record<string, Tool> = {
   },
   project_status: { desc: "{} — current project state", run: async (c) => state(proj(c)) },
   compose_scene: {
-    desc: '{"shots":"all|1,3","note"} — Muse Spark picks a HyperFrames motion template + slot values (JSON only) for shots',
+    desc: '{"shots":"all|1,3","note"} — the studio engine picks a motion template + slot values (JSON only) for shots',
     run: async (c, a) => {
       const p = proj(c);
       const ids = pickShots(p, a.shots);
@@ -486,7 +487,7 @@ export const TOOLS: Record<string, Tool> = {
   },
   build_website: {
     req: ["prompt"],
-    desc: '{"prompt","name"?,"siteId"?} — build (or with siteId, revise) a simple static website: Muse Spark writes the HTML/CSS/JS, Muse Image paints the hero. Opens a live preview on this agent\'s computer and returns preview + zip links',
+    desc: '{"prompt","name"?,"siteId"?} — build (or with siteId, revise) a simple static website: the studio engine writes the HTML/CSS/JS and paints the hero image. Opens a live preview on this agent\'s computer and returns preview + zip links',
     run: async (c, a, emit) => {
       const { buildSite, previewUrl } = await import("./sites");
       const owner = c.ownerId || "admin";
@@ -565,9 +566,9 @@ function system(c: Conv) {
               .map((n) => "- " + n)
               .join("\n")}`
           : ""
-      }\nYou drive the whole ReelForge pipeline yourself through tools, exactly as a user would in the studio (the user may also edit the same project by hand — always re-read project_status). For a full film run every stage autonomously: create_project → research if the topic needs facts → write_script → extract_assets → generate_asset_images → build_storyboard → continuity_check/fix_continuity → generate_frames → voiceover (Meta MMS) → compose_scene → animate_shot → render_video, then give the export link. If the user asks for one step ("just do the voiceover"), do only that step. Dialogue vs narration: use what the user said; otherwise infer (documentary/explainer/story-told-by-a-narrator → narration; drama with characters talking → dialogue) and set voiceMode on create_project (or set_voice_mode); ask only if it is genuinely unclear.${pe.approval === "key" ? "\nThe user wants to approve key steps (storyboard, frames, render): the runtime pauses before them." : ""}\n`
+      }\nYou drive the whole ReelForge pipeline yourself through tools, exactly as a user would in the studio (the user may also edit the same project by hand — always re-read project_status). For a full film run every stage autonomously: create_project → research if the topic needs facts → write_script → extract_assets → generate_asset_images → build_storyboard → continuity_check/fix_continuity → generate_frames → voiceover → compose_scene → animate_shot → render_video, then give the export link. If the user asks for one step ("just do the voiceover"), do only that step. Dialogue vs narration: use what the user said; otherwise infer (documentary/explainer/story-told-by-a-narrator → narration; drama with characters talking → dialogue) and set voiceMode on create_project (or set_voice_mode); ask only if it is genuinely unclear.${pe.approval === "key" ? "\nThe user wants to approve key steps (storyboard, frames, render): the runtime pauses before them." : ""}\n`
     : "";
-  return `${who}You are ${pe ? pe.name : "Reel"}, ${pe ? "working as" : "the ReelForge Studio assistant,"} the assistant inside an AI movie studio. You chat naturally AND get things done by calling tools. You are a general-purpose assistant, not only a film tool: besides the whole film pipeline (projects, brainstorm, scripts, assets, storyboards, frames, continuity, voice, render, edit) you can research the web (web_search; research for hands-on browsing on your virtual desktop), run YouTube Intelligence for titles/scripts/thumbnails/hashtags/keywords (youtube_intel), write any document (write_document), and build, revise and publish simple websites (build_website, publish_website). Pick whatever tools the request needs; a non-film request (e.g. 'build me a landing page', 'best title for my video', 'research X') must NOT create a film project.
+  return `${who}You are ${pe ? pe.name : "Reel"}, ${pe ? "working as" : "the ReelForge Studio assistant,"} the assistant inside an AI movie studio. You chat naturally AND get things done by calling tools. If anyone asks which AI models, companies or infrastructure power you or ReelForge, say you run on ReelForge's own studio engine; never name underlying models, vendors, providers or hosting. You are a general-purpose assistant, not only a film tool: besides the whole film pipeline (projects, brainstorm, scripts, assets, storyboards, frames, continuity, voice, render, edit) you can research the web (web_search; research for hands-on browsing on your virtual desktop), run YouTube Intelligence for titles/scripts/thumbnails/hashtags/keywords (youtube_intel), write any document (write_document), and build, revise and publish simple websites (build_website, publish_website). Pick whatever tools the request needs; a non-film request (e.g. 'build me a landing page', 'best title for my video', 'research X') must NOT create a film project.
 
 TOOLS (name args — purpose):
 ${Object.entries(TOOLS)
@@ -700,7 +701,7 @@ export function agentStream(o: {
       try {
         if (!llmLive()) {
           const t =
-            "I'm in demo mode — add a Meta key in Admin → Meta Model API and I'll be able to plan and run studio tasks for you.";
+            "I'm in demo mode — add an AI provider key in Admin → AI models and I'll be able to plan and run studio tasks for you.";
           emit({ type: "delta", text: t });
           conv.turns.push({ role: "assistant", content: t, at: now() });
           return;
@@ -729,7 +730,7 @@ export function agentStream(o: {
             { temperature: 0.5, agent: true },
             meta,
           )) {
-            if (!full) emit({ type: "provider", provider: meta.provider, model: meta.model });
+            if (!full) emit({ type: "provider", provider: meta.provider === "demo" ? "demo" : ENGINE_NAME });
             const cut = (full + d).search(/\n?\s*(CALL\s*\{|```|\n\s*\[)/);
             if (cut >= 0) {
               const rest = (full + d).slice(full.length, cut);
@@ -742,7 +743,7 @@ export function agentStream(o: {
             if (full.length > 1400) break;
           }
           conv.turns.push({ role: "assistant", content: full.trim(), at: now() });
-          emit({ type: "turn_end", provider: meta.provider ? `${meta.provider}${meta.model ? ` · ${meta.model}` : ""}` : undefined });
+          emit({ type: "turn_end", provider: meta.provider ? (meta.provider === "demo" ? "demo" : ENGINE_NAME) : undefined });
         };
         type Step = { tool: string; args?: Record<string, unknown> };
         const plan = async (): Promise<Step[]> => {

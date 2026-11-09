@@ -30,11 +30,11 @@ const FEATURES = [
   ["Any screen", "9:16 Shorts and Reels, 16:9 episodes, 1:1 and 4:5 feeds."],
   ["A producer on call", "Reel plans the work, runs each department and hands you the wheel anytime."],
 ];
-const MODELS = [
-  ["Muse Spark", "Writes, directs and reviews every frame for continuity."],
-  ["Muse Wonder", "Takes over the hardest calls — long scripts and tricky fixes."],
-  ["Muse Image", "Paints reference sheets and every storyboard frame."],
-  ["MMS & wav2vec2", "Meta’s open speech models voice each line and check it’s clear."],
+const ENGINE = [
+  ["Story engine", "Writes, directs and reviews every frame for continuity."],
+  ["Director’s desk", "Takes the hardest calls — long scripts, tricky fixes and the final cut."],
+  ["Art department", "Paints reference sheets and every storyboard frame in your film’s style."],
+  ["Voice engine", "Voices each line in character, then listens back to make sure it’s clear."],
 ];
 const STILLS = [
   { src: img("card-do-plea.jpg"), video: vid("card-do-plea.mp4"), t: "Daniel & Olivia · The Plea" },
@@ -139,16 +139,16 @@ export default function Landing() {
         </FloatCard>
       </section>
 
-      <section id="models" className="scroll-mt-16 bg-ink-900">
+      <section id="engine" className="scroll-mt-16 bg-ink-900">
         <div className="mx-auto max-w-7xl px-5 py-24 sm:px-8 sm:py-32">
           <Reveal className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <h2 className="max-w-xl text-4xl font-semibold leading-[1.05] tracking-[-0.03em] sm:text-6xl">Built on Meta models.</h2>
+            <h2 className="max-w-xl text-4xl font-semibold leading-[1.05] tracking-[-0.03em] sm:text-6xl">One studio engine, start to finish.</h2>
             <p className="max-w-sm text-[15px] leading-relaxed text-ink-400">
-              Every model the studio calls is a Meta model. Camera moves, mixing and subtitles are plain FFmpeg.
+              Writing, art, voice and the edit all run through ReelForge’s own studio engine — tuned together, so every department speaks the same language.
             </p>
           </Reveal>
           <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {MODELS.map(([t, d], i) => (
+            {ENGINE.map(([t, d], i) => (
               <FloatCard key={t} from={i % 2 ? "right" : "left"} i={i}>
                 <span className="text-sm tabular-nums text-ink-500">0{i + 1}</span>
                 <h3 className="mt-2 text-lg font-semibold tracking-tight">{t}</h3>

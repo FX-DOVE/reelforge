@@ -39,11 +39,11 @@ export function Admin() {
   // Grouped navigation: each nav item shows a set of panels; every setting group lands in exactly one place.
   const groups = data ? [...new Set(data.fields.map((f) => f.group))] : [];
   const pick = (re: RegExp) => groups.filter((g) => re.test(g));
-  const ai = pick(/^(Meta|AI brain|Task routing|Baseten|Research)/);
+  const ai = pick(/^(Primary AI|Director AI|AI brain|Task routing|Research)/);
   const media = pick(/^(Video|Voiceover|Continuity|Storage)/);
   const platform = groups.filter((g) => !ai.includes(g) && !media.includes(g));
   const NAV: { id: string; label: string; icon: typeof Cpu; desc: string; groups: string[]; extra?: React.ReactNode }[] = [
-    { id: "ai", label: "AI models", icon: Cpu, desc: "Meta models, the AI brain chain, task routing and the research agent.", groups: ai },
+    { id: "ai", label: "AI models", icon: Cpu, desc: "AI providers, the AI brain chain, task routing and the research agent.", groups: ai },
     {
       id: "media",
       label: "Media & storage",
@@ -52,7 +52,7 @@ export function Admin() {
       groups: media,
       extra: <VideoProvidersAdmin toast={toast} />,
     },
-    { id: "platform", label: "Platform", icon: Settings2, desc: "Email, pricing estimates and hackathon rules.", groups: platform },
+    { id: "platform", label: "Platform", icon: Settings2, desc: "Email, pricing estimates and the model policy.", groups: platform },
     { id: "users", label: "Users", icon: Users, desc: "Accounts, roles and access.", groups: [], extra: <UsersPanel toast={toast} /> },
     { id: "usage", label: "Usage & cost", icon: BarChart3, desc: "Model calls, spend and escalations.", groups: [], extra: <UsagePanel /> },
   ];
@@ -81,7 +81,7 @@ export function Admin() {
         {data && (
           <div className="flex w-full flex-wrap gap-2">
             {[
-              ["Meta models", data.status.meta],
+              ["AI engine", data.status.meta],
               ["Video engine", data.status.video],
               ["YouTube API", data.status.youtube],
             ].map(([l, v]) => (
@@ -228,14 +228,14 @@ function Group({ title, fields, onSaved }: { title: string; fields: Field[]; onS
 }
 
 const TESTS: Record<string, { kind: string; label: string }[]> = {
-  "Meta Model API": [
-    { kind: "meta", label: "Test Meta key" },
+  "Primary AI provider": [
+    { kind: "meta", label: "Test provider key" },
     { kind: "contributor", label: "Check contributor access" },
     { kind: "computer", label: "Test computer use" },
-    { kind: "compare", label: "Compare Spark vs Wonder" },
+    { kind: "compare", label: "Compare agent vs escalation model" },
   ],
-  "Baseten (Director model)": [{ kind: "baseten", label: "Test Baseten key" }],
-  "AI brain (provider chain)": [{ kind: "fallback", label: "Test fallback (OmniRoute)" }],
+  "Director AI provider": [{ kind: "baseten", label: "Test Director key" }],
+  "AI brain (provider chain)": [{ kind: "fallback", label: "Test fallback" }],
   "Research agent": [{ kind: "computer", label: "Test computer use" }],
 };
 function TestBtn({ kind, label }: { kind: string; label: string }) {
@@ -334,7 +334,7 @@ function UsagePanel() {
         <span className="ml-auto text-sm text-white">${u?.total.toFixed(4) ?? "…"}</span>
       </div>
       <p className="mb-3 text-[11px] text-ink-400">
-        Tokens and <b>estimated</b> cost per task and model, using the prices in Admin → Pricing (edit them to match your Meta billing page; cached input uses
+        Tokens and <b>estimated</b> cost per task and model, using the prices in Admin → Pricing (edit them to match your provider’s billing page; cached input uses
         the cached rate). No prompts are stored.{u?.unpriced?.length ? ` Not priced (tokens only): ${u.unpriced.join(", ")}.` : ""}
       </p>
       {u &&

@@ -11,7 +11,7 @@ const QA: [string, React.ReactNode][] = [
   [
     "How much does it cost?",
     <>
-      It’s free during the beta / hackathon preview. A Pro plan is coming soon, but there’s no price yet and nothing to buy. See{" "}
+      It’s free during the beta. A Pro plan is coming soon, but there’s no price yet and nothing to buy. See{" "}
       <Link href="/pricing" className="text-brand-300 underline">
         Pricing
       </Link>
@@ -19,8 +19,8 @@ const QA: [string, React.ReactNode][] = [
     </>,
   ],
   [
-    "Which AI models does it use?",
-    "Meta’s Muse Spark powers the writers’ room, the director, the vision-based continuity supervisor and Reel, the producer agent. Video and voice come from pluggable engines you can configure.",
+    "What powers it?",
+    "ReelForge’s own studio engine runs the writers’ room, the director, the continuity supervisor, the voice booth and Reel, the producer agent — all tuned to work together on one film.",
   ],
   [
     "How does it keep characters consistent?",

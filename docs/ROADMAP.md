@@ -2,27 +2,26 @@
 
 ## Done
 
-- Per-user accounts: sign up, email verify, password reset, profile, terms, and project ownership. `/admin` remains a separate login.
-- Detached jobs persisted in `DATA_DIR/jobs.json`, with resume after a restart.
-- Public host (the app is no longer tied to a rotating dev tunnel).
-- Meta-only runtime switch (on by default): Muse Spark / Wonder / Image, optional SAM 3.1, Baseten Muse Spark Open, self-hosted MMS-TTS and wav2vec2.
+- Per-user accounts: sign up, email verification, password reset, profile, terms and project ownership, with a separate `/admin` login.
+- Detached background jobs persisted in `DATA_DIR/jobs.json`, resumed after a restart.
+- Model policy switch (on by default) that keeps every AI call on the primary provider.
 - Cloudflare R2 for media, streamed back through the app with a disk cache.
-- Per-user Meta API quota (Admin → Usage limits).
+- Per-user AI usage limits (Admin → Usage limits).
 - Platform formats enforce aspect ratio and maximum duration for the storyboard and the cut.
+- Landing page with real film clips, a fixed/collapsible project sidebar and a draggable, resizable agent chat.
 
 ## Next
 
-- Move the JSON document store (`DATA_DIR/db.json`) to SQLite so concurrent writers do not share one file.
-- Let the agent drive Files and Terminal as tools. Today it opens the browser and writes a log the Terminal view shows.
-- A Meta video model, when one is available for this project. Until then the cut is FFmpeg / HyperFrames motion over Muse Image stills. Third-party video engines stay behind `META_ONLY=off`.
+- Move the JSON document store (`DATA_DIR/db.json`) to SQLite so concurrent writers don’t share one file.
+- Let the agent drive Files and Terminal as tools.
+- Full image-to-video motion with native audio on a dedicated GPU worker (admin-only, off by default today). Until then, the cut is camera-move motion over the storyboard stills.
 
 ## Known limits
 
 - One shared Linux desktop, leased to one account at a time.
-- The voice service is one CPU-sized container. MMS-TTS weights are CC-BY-NC 4.0.
-- HyperFrames is slow on a single vCPU. The render falls back to FFmpeg Ken Burns.
-- JSON-file database and in-memory agent transcripts. A process restart keeps projects and jobs; it does not keep an in-progress chat transcript.
-- Usage limits count Meta API calls (Muse, Baseten, SAM). They do not bill self-hosted MMS or local FFmpeg.
+- The voice service runs in one CPU-sized container. Parts of the voice engine are licensed for non-commercial use only.
+- The shot animator is slow on a single vCPU; the render falls back to FFmpeg camera moves.
+- JSON-file database and in-memory agent transcripts: a restart keeps projects and jobs, not an in-progress chat.
 
 ## History
 
@@ -30,4 +29,5 @@
 - v2: provider chain, brainstorm, research desktop, assistant.
 - v3: take control, YouTube tools in chat.
 - v4: floating desktop, mobile viewer.
-- v5: ReelForge rebrand, accounts, Meta-only pipeline, R2 media, MMS voice service.
+- v5: ReelForge brand, accounts, R2 media, self-hosted voice service.
+- v6: landing films, UI polish, ReelForge as an independent product.

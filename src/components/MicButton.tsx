@@ -10,7 +10,7 @@ const pickType = () => {
   return "";
 };
 
-/** Voice input: tap to record, tap to stop → Meta wav2vec2 on our own server → text handed to onText. */
+/** Voice input: tap to record, tap to stop → speech recognition on our own server → text handed to onText. */
 export function MicButton({
   onText,
   onSend,

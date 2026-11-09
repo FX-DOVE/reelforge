@@ -74,11 +74,11 @@ export default function Page() {
           </>,
         ],
         [
-          "Third-party models and licences",
+          "Engine components and licences",
           <>
             <p>
-              ReelForge runs third-party AI models, each under its own licence. Some, including Meta’s MMS speech models, are licensed for{" "}
-              <b>non-commercial use only</b>; outputs made with them may not be used commercially. Where a model has such restrictions we try to label it, and
+              Parts of ReelForge’s studio engine are licensed from others, each under its own terms. Some components, including parts of the voice engine, are licensed for{" "}
+              <b>non-commercial use only</b>; outputs made with them may not be used commercially. Where a component has such restrictions we try to label it, and
               you are responsible for complying with them for your use.
             </p>
           </>,

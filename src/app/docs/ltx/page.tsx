@@ -1,5 +1,9 @@
 import Link from "next/link";
-export const metadata = { title: "Host LTX-Video on a GPU · ReelForge Studio" };
+import { notFound } from "next/navigation";
+import { isAdmin } from "@/lib/auth";
+// Admin-only setup guide (it names real infrastructure providers), so it is hidden from everyone else.
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Host a video model on a GPU", robots: { index: false, follow: false } };
 
 const Code = ({ children }: { children: string }) => (
   <pre className="mt-2 overflow-x-auto rounded-xl border border-white/10 bg-black/40 p-3 text-[12px] leading-relaxed text-ink-200">
@@ -8,7 +12,8 @@ const Code = ({ children }: { children: string }) => (
 );
 const H = ({ children }: { children: React.ReactNode }) => <h2 className="mt-10 text-lg font-semibold tracking-tight">{children}</h2>;
 
-export default function LtxDocs() {
+export default async function LtxDocs() {
+  if (!(await isAdmin())) notFound();
   return (
     <main className="mx-auto max-w-3xl px-4 py-10 text-sm leading-relaxed text-ink-300 sm:px-6">
       <Link href="/admin" className="text-xs text-ink-400 hover:text-white">
@@ -16,7 +21,7 @@ export default function LtxDocs() {
       </Link>
       <h1 className="mt-3 text-2xl font-semibold tracking-tight text-white">Host LTX-Video on a GPU and connect it</h1>
       <p className="mt-3 rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-amber-100">
-        Not used for the hackathon. While <b>Meta models only</b> is on (the default), ReelForge will not call LTX, Runpod, Veo, or any other non-Meta video provider. This page documents the adapter for later.
+        While <b>Primary-provider models only</b> is on (the default, Admin → Platform → Model policy), ReelForge will not call any external video provider. This page documents the adapter for when you turn it on.
       </p>
       <p className="mt-2">
         ReelForge can send image→video (and first+last frame) jobs to your own LTX-Video server. Two options: <b className="text-white">ComfyUI</b> on a rented

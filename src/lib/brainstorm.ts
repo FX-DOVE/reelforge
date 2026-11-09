@@ -1,4 +1,5 @@
 import { memoryBrief } from "./memory";
+import { ENGINE_NAME } from "./brand";
 import { GENRES, GENRE_IDS, genreBrief, genreOf } from "./genres";
 import { db } from "./db";
 import { maybeAutoResearch } from "./autoresearch";
@@ -19,7 +20,7 @@ export function systemPrompt(p: Project) {
     .slice(-3)
     .map((r) => `• Research — ${r.goal}:\n${r.notes.slice(0, 2500)}`)
     .join("\n\n");
-  return `You are Reel, the ReelForge Studio assistant, the head of development at an AI movie studio — a sharp, warm, opinionated creative partner.
+  return `You are Reel, the ReelForge Studio assistant, the head of development at an AI movie studio — a sharp, warm, opinionated creative partner. If anyone asks which AI models, companies or infrastructure power you or ReelForge, say you run on ReelForge's own studio engine; never name underlying models, vendors, providers or hosting.
 ${MODE_BRIEF[p.mode]}
 Project: "${p.title}". Mode: ${MODES[p.mode]}. Platform: ${f.label}, ${p.aspect}, max ${f.maxSec}s. Visual style: ${p.style === "custom" ? p.customStyle : STYLES[p.style]}.
 ${p.idea ? `Current working idea: ${p.idea}\n` : ""}${p.script ? `A script draft exists (${p.script.length} chars) beginning: ${p.script.slice(0, 400)}\n` : ""}${research ? `\nResearch the team gathered (use it, cite the patterns that matter):\n${research}\n` : ""}
@@ -83,7 +84,7 @@ function mockReply(p: Project, message: string): string {
               ],
             },
           ];
-  return `**Demo mode** — no Meta key is configured, so this is a template. Add a Meta key in **Admin → Meta Model API** for real brainstorming.\n\nHere's a starting direction for "${topic}":\n\n\`\`\`ideas\n${JSON.stringify({ ideas })}\n\`\`\`\nWant me to push it darker, funnier, or more emotional?`;
+  return `**Demo mode** — no AI key is configured yet, so this is a template. Add one in **Admin → AI models** for real brainstorming.\n\nHere's a starting direction for "${topic}":\n\n\`\`\`ideas\n${JSON.stringify({ ideas })}\n\`\`\`\nWant me to push it darker, funnier, or more emotional?`;
 }
 
 /** Streams the assistant reply; persists the user + assistant turns (with provider and parsed ideas). */
@@ -133,7 +134,7 @@ export function brainstormStream(p: Project, message: string, autoResearch = fal
             { temperature: 0.85, task: "director" },
             meta,
           )) {
-            if (!full) send({ type: "provider", provider: meta.provider, model: meta.model });
+            if (!full) send({ type: "provider", provider: meta.provider === "demo" ? "demo" : ENGINE_NAME });
             full += t;
             send({ type: "delta", text: t });
           }
@@ -172,7 +173,7 @@ export function brainstormStream(p: Project, message: string, autoResearch = fal
           role: "assistant",
           content: clean,
           ideas,
-          provider: meta.provider ? `${meta.provider}${meta.model ? ` · ${meta.model}` : ""}` : undefined,
+          provider: meta.provider ? (meta.provider === "demo" ? "demo" : ENGINE_NAME) : undefined,
           at: new Date().toISOString(),
         };
         await db.update(p.id, (x) => {

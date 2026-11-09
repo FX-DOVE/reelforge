@@ -40,7 +40,7 @@ export default function Page() {
           "Sharing",
           <>
             <p>
-              We share data only with service providers that help us run ReelForge (hosting, email delivery via Resend, AI model providers), when the law
+              We share data only with service providers that help us run ReelForge (hosting, email delivery and AI infrastructure providers), when the law
               requires it, or to protect users and the service. Other ReelForge users cannot see your projects, agents or desktop.
             </p>
           </>,

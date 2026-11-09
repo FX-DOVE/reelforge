@@ -303,7 +303,7 @@ async function execute(pid: string, prompt: string, ownerId: string) {
   await pickGenre(p, prompt);
   p = db.getProject(pid)!;
   const g = genreFor(p);
-  await step(pid, `Writing the full script with Muse Spark${g ? ` · ${g.label} skill` : ""}…`);
+  await step(pid, `Writing the full script${g ? ` · ${g.label} skill` : ""}…`);
   const srcList = all
     .filter((x) => x.kind === "youtube" || x.kind === "desktop")
     .slice(0, 40)
@@ -318,13 +318,13 @@ Screenplay format: first line "TITLE: ...", scene headings (INT./EXT. LOCATION -
 ORIGINALITY: never reuse the skill's example lines or their character names (e.g. Ada, Chidi, Mama Nkem) — invent fresh names and fresh dialogue for this story.
 Return JSON {"title": string, "logline": one sentence, "idea": short development note (premise, hook, beats, characters), "script": the full screenplay}.`,
     `USER REQUEST: ${prompt}\n\nTOP-PERFORMING SIMILAR VIDEOS:\n${srcList}\n\nRESEARCH NOTES:\n${notes.join("\n\n").slice(0, 22000)}\n\nBudget reminder: ~${b.words} spoken words, ${b.scenes} scenes.`,
-    () => ({ title: p.title, logline: prompt, idea: prompt, script: `TITLE: ${p.title}\n\nEXT. STREET - DAY\n\nDemo mode — add a Meta key in Admin.` }),
+    () => ({ title: p.title, logline: prompt, idea: prompt, script: `TITLE: ${p.title}\n\nEXT. STREET - DAY\n\nDemo mode — add an AI key in Admin.` }),
     undefined,
     "director",
   );
   const raw = data as unknown as Record<string, unknown>;
   let script = [raw.script, raw.screenplay].find((v) => typeof v === "string" && (v as string).length > 40) as string | undefined;
-  if (!script) throw new Error("Muse returned no script — try again");
+  if (!script) throw new Error("No script came back — try again");
   const fit = await fitLength(p, script, (t) => void step(pid, t));
   script = fit.script;
   await db.update(pid, (x) => {

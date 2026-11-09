@@ -11,7 +11,7 @@ services:
     restart: unless-stopped
     mem_limit: 1100m
     cpus: 0.9
-  # Self-hosted Meta speech (MMS-TTS + wav2vec2). App uses http://tts:8000. Not published on the host.
+  # Self-hosted voice service (TTS + speech recognition). App uses http://tts:8000. Not published on the host.
   tts:
     build: ./services/mms-tts
     init: true

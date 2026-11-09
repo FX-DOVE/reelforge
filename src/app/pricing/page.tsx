@@ -8,7 +8,7 @@ const FREE = [
   "Writers’ room, director and continuity checks",
   "Reel, the agent producer, with its own computer",
   "Voiceover, subtitles, music and MP4 export",
-  "Storyboard, voice and export on Meta models during the beta",
+  "Storyboards, voice and export on the full studio engine",
 ];
 const PRO = ["Higher generation limits", "Priority rendering queue", "Team workspaces", "Commercial-use terms"];
 
@@ -23,14 +23,14 @@ export default function Page() {
             Free while we’re <em className="text-brand-400">in beta.</em>
           </>
         }
-        sub="ReelForge is a hackathon preview. Everything is free during the beta — no card, no trial clock. Paid plans aren’t available yet; we’ll announce them before anything changes."
+        sub="ReelForge is in public beta, and everything is free while it lasts — no card, no trial clock. Paid plans aren’t available yet; we’ll announce them before anything changes."
       />
       <section className="mx-auto grid max-w-7xl gap-4 px-5 pb-20 sm:px-8 md:grid-cols-2">
         <div className="relative rounded-3xl border border-brand-500/40 bg-ink-900 p-6 sm:p-8">
           <span className="absolute right-6 top-6 rounded-full bg-brand-500/15 px-3 py-1 text-xs font-medium text-brand-300">Available now</span>
           <h2 className="text-lg font-medium">Beta</h2>
           <p className="mt-4 font-display text-5xl">Free</p>
-          <p className="mt-2 text-sm text-ink-400">During the beta / hackathon preview</p>
+          <p className="mt-2 text-sm text-ink-400">For as long as the beta runs</p>
           <ul className="mt-8 space-y-3">
             {FREE.map((f) => (
               <li key={f} className="flex gap-3 text-sm text-ink-200">

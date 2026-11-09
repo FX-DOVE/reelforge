@@ -234,7 +234,7 @@ export function Workspace({ id }: { id: string }) {
         </header>
         {contrib && (
           <div role="note" className="border-b border-amber-400/20 bg-amber-500/10 px-4 py-1.5 text-center text-[11px] text-amber-200">
-            Contributor mode is on (Admin): text inputs in this project may be used by Meta for training.
+            Contributor mode is on (Admin): text inputs in this project may be used by our AI infrastructure provider to improve its models.
           </div>
         )}
         {bg.length > 0 && (
@@ -263,7 +263,7 @@ export function Workspace({ id }: { id: string }) {
               <div className="flex-1 overflow-y-auto px-3 py-5 sm:px-6 lg:px-8">
                 <div className="mx-auto max-w-3xl">
                   <h2 className="text-xl font-semibold tracking-tight">Pipeline</h2>
-                  <p className="mt-0.5 text-sm text-ink-400">Which Meta model ran each step of this film.</p>
+                  <p className="mt-0.5 text-sm text-ink-400">Every step of this film, and which part of the studio handled it.</p>
                   <div className="mt-4">
                     <PipelineView
                       id={id}

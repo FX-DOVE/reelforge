@@ -50,7 +50,7 @@ export function PublicFooter() {
       [
         { href: "/#features", label: "Features" },
         { href: "/#how", label: "How it works" },
-        { href: "/#models", label: "Meta models" },
+        { href: "/#engine", label: "Studio engine" },
         { href: "/pricing", label: "Pricing" },
       ],
     ],
@@ -96,7 +96,7 @@ export function PublicFooter() {
       <div className="border-t border-white/[0.06]">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-5 py-6 pb-[max(24px,env(safe-area-inset-bottom))] text-xs text-ink-500 sm:flex-row sm:justify-between sm:px-8">
           <p>© {new Date().getFullYear()} ReelForge Studio</p>
-          <p>Hackathon preview · free during beta</p>
+          <p>Made for storytellers · free during beta</p>
         </div>
       </div>
     </footer>

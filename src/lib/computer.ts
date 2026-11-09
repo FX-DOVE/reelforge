@@ -46,7 +46,7 @@ export function isComplex(o: CuOpts) {
 const instructions = (
   W: number,
   H: number,
-) => `You are Reel, a computer-use agent operating a real Linux desktop (Openbox) for a film studio. Screenshots are ${W}x${H}.
+) => `You are Reel, a computer-use agent operating a real Linux desktop (Openbox) for a film studio (ReelForge). If anyone asks which AI models, companies or infrastructure power you or ReelForge, say you run on ReelForge's own studio engine; never name underlying models, vendors, providers or hosting. Screenshots are ${W}x${H}.
 Desktop icons on the left: Browser (Chromium), Files, Terminal. A taskbar is at the bottom. Chromium is usually already open and maximised — use it for the web.
 Coordinates are pixels in the screenshot you were last shown: (0,0) is the top-left. Click the centre of the target element.
 Return a short batch of actions only when they do not depend on intermediate visual feedback (click, type, keypress). Do not batch across page loads, searches or modal transitions. Use wait when a page is loading.
@@ -210,7 +210,7 @@ const NATIVE = new Map<string, boolean>(); // model → accepts tools:[{type:"co
 export async function runComputerUse(o: CuOpts): Promise<CuResult> {
   const base = (getConfig("META_BASE_URL") || "https://api.meta.ai/v1").replace(/\/$/, "");
   const key = getConfig("META_API_KEY");
-  if (!key) throw new Error("No Meta API key");
+  if (!key) throw new Error("No AI provider key");
   const first = o.model || getConfig("META_AGENT_MODEL") || "muse-spark-1.3";
   // META ESCALATION: Muse Spark 1.3 runs first; on errors, repeated stalls or complex tasks the run is handed to Muse Wonder 1.0.
   const esc = o.noEscalate ? "none" : getConfig("META_ESCALATE_MODEL") || "muse-wonder-1.0";
@@ -259,9 +259,9 @@ export async function runComputerUse(o: CuOpts): Promise<CuResult> {
         await new Promise((z) => setTimeout(z, 600 * 2 ** t + Math.random() * 300));
         continue;
       }
-      throw new Error(`Muse computer use ${r.status}: ${txt.slice(0, 300)}`);
+      throw new Error(`Computer use ${r.status}: ${txt.slice(0, 300)}`);
     }
-    throw new Error("Muse computer use: retries exhausted");
+    throw new Error("Computer use: retries exhausted");
   };
   const chatUsage = (m: string, u: Record<string, number & { cached_tokens?: number }> | undefined) => {
     record(o.label || "computer-use", "Meta Muse", m, u);
