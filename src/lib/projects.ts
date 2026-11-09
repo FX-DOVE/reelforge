@@ -23,7 +23,7 @@ export function newProject(b: Record<string, any>, ownerId: string): Project { /
     style: ["realistic", "pixar", "cartoon", "anime", "custom"].includes(b.style) ? b.style : "realistic", customStyle: b.customStyle || "",
     filmStyle: isGenre(b.filmStyle) ? b.filmStyle : DEFAULT_GENRE, filmStyleManual: isGenre(b.filmStyle) && b.filmStyle !== DEFAULT_GENRE ? true : b.filmStyleManual === true,
     outputType: b.outputType === "video" ? "video" : "image", idea: String(b.idea || ""), script: String(b.script || ""), brainstorm: [], assets: [], scenes: [], bible: "",
-    narratorVoice: canonicalVoice(getConfig("DEFAULT_NARRATOR") || "mms-narrator"), music: b.mode === "ad" ? "upbeat" : b.mode === "documentary" ? "ambient" : GENRES[isGenre(b.filmStyle) ? b.filmStyle : DEFAULT_GENRE].music, subtitles: true,
+    narratorVoice: canonicalVoice(getConfig("DEFAULT_NARRATOR") || "voice-narrator"), music: b.mode === "ad" ? "upbeat" : b.mode === "documentary" ? "ambient" : GENRES[isGenre(b.filmStyle) ? b.filmStyle : DEFAULT_GENRE].music, subtitles: true,
     render: { status: "idle", progress: 0, message: "", updatedAt: t }, editLog: [], createdAt: t, updatedAt: t,
   };
 }

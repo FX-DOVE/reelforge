@@ -48,10 +48,11 @@ describe("voices", () => {
   it("does not publish Edge neural ids", () => {
     for (const v of VOICES) {
       assert.equal(/neural|en-US-|en-NG-|en-GB-/i.test(v.id + v.label), false);
-      assert.equal(v.id.startsWith("mms-"), true);
+      assert.equal(v.id.startsWith("voice-"), true);
     }
-    assert.equal(canonicalVoice("en-US-AndrewNeural"), "mms-narrator");
-    assert.equal(canonicalVoice("mms-ng-f"), "mms-ng-f");
+    assert.equal(canonicalVoice("en-US-AndrewNeural"), "voice-narrator");
+    assert.equal(canonicalVoice("voice-ng-f"), "voice-ng-f");
+    assert.equal(canonicalVoice("mms-ng-f"), "voice-ng-f");
   });
 });
 

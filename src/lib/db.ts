@@ -40,6 +40,11 @@ function load(): DBShape {
   cache!.memory ||= {};
   // projects created before accounts existed belong to the admin
   for (const p of Object.values(cache!.projects)) if (!p.ownerId) p.ownerId = "admin";
+  // voice ids were renamed from "mms-…" to neutral "voice-…"; rewrite stored ones so pickers match
+  for (const p of Object.values(cache!.projects)) {
+    if (p.narratorVoice?.startsWith("mms-")) p.narratorVoice = "voice-" + p.narratorVoice.slice(4);
+    for (const a of p.assets || []) if (a.voice?.startsWith("mms-")) a.voice = "voice-" + a.voice.slice(4);
+  }
   return cache!;
 }
 function persist() {
