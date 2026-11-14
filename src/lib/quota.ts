@@ -2,7 +2,7 @@ import { db } from "./db";
 import { getConfig } from "./config";
 import { currentUid, meteredSince } from "./usage";
 
-/** Defaults protect the owner's Meta credits when sign-ups are open. 0 disables that window. */
+/** Defaults protect the owner's AI credits when sign-ups are open. 0 disables that window. */
 export function quotaLimits() {
   const num = (key: string, fallback: number) => {
     const n = parseInt(getConfig(key) ?? "", 10);
@@ -20,7 +20,7 @@ export function decideQuota(hourlyCount: number, dailyCount: number, hourly: num
   return null;
 }
 
-/** Throw before a Meta API call when this signed-in user is over the admin cap. The admin account is exempt so a demo is not locked out. */
+/** Throw before a billable AI call when this signed-in user is over the admin cap. The admin account is exempt so a demo is not locked out. */
 export function assertQuota() {
   const uid = currentUid();
   if (!uid || uid === "admin") return;

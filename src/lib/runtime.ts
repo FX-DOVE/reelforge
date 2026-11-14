@@ -1,6 +1,6 @@
 import { parseScenes, NARRATOR_RE } from "./screenplay";
 import { FORMATS, type Project } from "./types";
-/** Meta MMS speaks ≈ 2.3 words/s; each line has ~0.5s of breath, each action beat ≈ 2.5s on screen. */
+/** The voice engine speaks ≈ 2.3 words/s; each line has ~0.5s of breath, each action beat ≈ 2.5s on screen. */
 export const WPS = 2.3,
   LINE_PAUSE = 0.5,
   ACTION_SEC = 2.5;

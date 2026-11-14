@@ -1,7 +1,7 @@
 /** Auto-research: when a user brainstorms a concrete video topic, launch the research agent on Reel's computer once per topic. */
 import { getConfig } from "./config";
 import { db } from "./db";
-import { chatP, llmLive, parseJson } from "./providers/meta";
+import { chatP, llmLive, parseJson } from "./providers/ai";
 import { allSessions, startResearch } from "./research";
 
 const g = globalThis as unknown as { __rfAuto?: Map<string, { id: string; at: number }> };
@@ -45,13 +45,13 @@ const STOP = new Set([
 ]);
 const SMALL =
   /^(hi|hey|hello|yo|thanks?|thank you|ok(ay)?|cool|nice|great|yes|no|yep|nope|sure|lol|good (morning|night|evening)|how are you|who are you|what can you do|help)\b[\s!.?]*$/i;
-const META = /\b(how do i|how to use|where is|what is (this|reelforge)|settings|admin|log ?in|password|delete|undo|clear|render|export|upload)\b/i;
+const ABOUT_APP = /\b(how do i|how to use|where is|what is (this|reelforge)|settings|admin|log ?in|password|delete|undo|clear|render|export|upload)\b/i;
 const FOLLOWUP = /^(make it|more|less|shorter|longer|darker|funnier|again|another|next|use (the|this)|write (the|full)|go with|option|number|#?\d\b)/i;
 
 /** Returns a concise searchable topic, or null for small talk / app questions / follow-ups. */
 export async function detectTopic(message: string, context = ""): Promise<string | null> {
   const m = message.trim();
-  if (m.length < 12 || m.split(/\s+/).length < 3 || SMALL.test(m) || META.test(m) || FOLLOWUP.test(m)) return null;
+  if (m.length < 12 || m.split(/\s+/).length < 3 || SMALL.test(m) || ABOUT_APP.test(m) || FOLLOWUP.test(m)) return null;
   if (!llmLive()) return m.split(/\s+/).length >= 4 ? m.replace(/[?.!]+$/, "").slice(0, 80) : null;
   try {
     const r = await chatP(

@@ -18,7 +18,7 @@ function useNav() {
 }
 
 export function StatusPill() {
-  const [s, setS] = useState<{ meta: boolean; llm: string } | null>(null);
+  const [s, setS] = useState<{ ai?: boolean; llm: string } | null>(null);
   useEffect(() => {
     fetch("/api/status")
       .then((r) => r.json())

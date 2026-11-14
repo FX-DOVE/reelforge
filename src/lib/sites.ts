@@ -3,10 +3,10 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { nanoid } from "nanoid";
 import { DATA_DIR } from "./db";
-import { chatP, generateImage, metaLive } from "./providers/meta";
+import { chatP, generateImage, aiLive } from "./providers/ai";
 
 /**
- * Simple static websites the Reel agent builds (Muse Spark writes the HTML/CSS/JS; Muse Image the hero art).
+ * Simple static websites the Reel agent builds (the primary AI writes the HTML/CSS/JS and the hero art).
  * Stored per user + per agent workspace: DATA_DIR/sites/<owner>/<workspace>/<siteId>/. Private preview at /s/<id>-<token>/,
  * zip download at /api/sites/<id>/zip, optional publish to /p/<user-slug>/<site-slug>/ (copy under DATA_DIR/published).
  */
@@ -109,7 +109,7 @@ export async function buildSite(o: {
   fs.mkdirSync(path.join(d, "assets"), { recursive: true });
   const prev = fs.existsSync(path.join(d, "index.html")) ? fs.readFileSync(path.join(d, "index.html"), "utf8") : "";
   let hero = fs.existsSync(path.join(d, "assets/hero.png"));
-  if (!hero && o.heroImage !== false && metaLive()) {
+  if (!hero && o.heroImage !== false && aiLive()) {
     step("Painting the hero artwork…");
     try {
       await generateImage({

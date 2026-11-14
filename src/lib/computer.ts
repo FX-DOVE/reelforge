@@ -1,5 +1,5 @@
 /**
- * Meta native computer use (muse-spark-1.3 by default, escalating to muse-wonder-1.0) on Reel's real Linux desktop.
+ * Native computer use on Reel's real Linux desktop (agent model first, with optional escalation).
  * Loop: screenshot (desk /shot, 1280×720 JPEG) → Responses API with tools:[{type:"computer"}] → computer_call actions
  * → executed with xdotool via the desk service → fresh screenshot as computer_call_output → repeat.
  */
@@ -9,7 +9,7 @@ import { cost, logEscalation, record } from "./usage";
 
 export const DW = 1280,
   DH = 720;
-export const computerUseLive = () => !!getConfig("META_API_KEY");
+export const computerUseLive = () => !!getConfig("AI_API_KEY");
 /** Model-facing screenshot size (downscaled + recompressed to cut image tokens); actions are mapped back to 1280×720. */
 const shotW = () => {
   const w = parseInt(getConfig("CU_SHOT_WIDTH") || "1024");
@@ -42,7 +42,7 @@ export function isComplex(o: CuOpts) {
   return o.task.length > 700 || (o.task.match(/\b(then|after that|next)\b/gi) || []).length >= 3;
 }
 
-// Stable prefix (same text every call, per width) → served from Meta's prompt cache.
+// Stable prefix (same text every call, per width) → served from the provider's prompt cache.
 const instructions = (
   W: number,
   H: number,
@@ -164,7 +164,7 @@ async function currentUrl() {
 }
 const RISKY = /malicious|sensitive|credential|password|payment|purchase|financ|personal|login|sign.?in/i;
 /**
- * Meta returns pending_safety_checks on some actions. Policy (Admin → CU_SAFETY_ACK):
+ * The provider may return pending_safety_checks on some actions. Policy (Admin → CU_SAFETY_ACK):
  *  - "allowlist" (default): acknowledge only generic checks (no risky code/message), never for typing on a non-allowlisted
  *    site, and only while the browser is on an allowlisted research domain (or a blank tab). Everything else stops for a human.
  *  - "never": always stop and hand control to the user.
@@ -200,20 +200,20 @@ export interface CuResult {
   tokens: Record<string, { in: number; out: number; usd: number }>;
 }
 /**
- * Run a computer-use trajectory. Muse Spark 1.3 drives first; the task is handed to the escalation model
- * (muse-wonder-1.0 by default, Admin-switchable) when Spark errors, gets stuck repeatedly, or the task is flagged
+ * Run a computer-use trajectory. The agent model drives first; the task is handed to the escalation model
+ * (configured in Admin) when the first model errors, gets stuck repeatedly, or the task is flagged
  * complex. Each escalation is logged (reason + tokens + cost per model). Screenshots are downscaled/JPEG'd, the context
  * keeps only the last few screenshots (the chain restarts with a short text history), the system prompt is
  * cache-stable, steps are capped, and every call's tokens/cost are logged for Admin.
  */
 const NATIVE = new Map<string, boolean>(); // model → accepts tools:[{type:"computer"}] (learned at runtime)
 export async function runComputerUse(o: CuOpts): Promise<CuResult> {
-  const base = (getConfig("META_BASE_URL") || "https://api.meta.ai/v1").replace(/\/$/, "");
-  const key = getConfig("META_API_KEY");
+  const base = (getConfig("AI_BASE_URL") || "https://api.meta.ai/v1").replace(/\/$/, "");
+  const key = getConfig("AI_API_KEY");
   if (!key) throw new Error("No AI provider key");
-  const first = o.model || getConfig("META_AGENT_MODEL") || "muse-spark-1.3";
-  // META ESCALATION: Muse Spark 1.3 runs first; on errors, repeated stalls or complex tasks the run is handed to Muse Wonder 1.0.
-  const esc = o.noEscalate ? "none" : getConfig("META_ESCALATE_MODEL") || "muse-wonder-1.0";
+  const first = o.model || getConfig("AI_AGENT_MODEL") || "muse-spark-1.3";
+  // Escalation: the agent model runs first; on errors, repeated stalls or complex tasks the run is handed to the escalation model.
+  const esc = o.noEscalate ? "none" : getConfig("AI_ESCALATE_MODEL") || "muse-wonder-1.0";
   const canEsc = esc !== "none" && esc !== first;
   let model = first;
   const escAfter = Math.max(1, parseInt(getConfig("CU_ESCALATE_AFTER") || "3"));
@@ -240,7 +240,7 @@ export async function runComputerUse(o: CuOpts): Promise<CuResult> {
         const j = await r.json();
         const m = String(b.model);
         const u = j.usage || {};
-        record(o.label || "computer-use", "Meta Muse", m, u);
+        record(o.label || "computer-use", "Primary AI", m, u);
         const c = cost(m, u.input_tokens || 0, u.input_tokens_details?.cached_tokens || 0, u.output_tokens || 0);
         usd += c;
         const tk = (tokens[m] ||= { in: 0, out: 0, usd: 0 });
@@ -264,7 +264,7 @@ export async function runComputerUse(o: CuOpts): Promise<CuResult> {
     throw new Error("Computer use: retries exhausted");
   };
   const chatUsage = (m: string, u: Record<string, number & { cached_tokens?: number }> | undefined) => {
-    record(o.label || "computer-use", "Meta Muse", m, u);
+    record(o.label || "computer-use", "Primary AI", m, u);
     const pin = u?.prompt_tokens || 0,
       pout = u?.completion_tokens || 0;
     const c = cost(m, pin, (u?.prompt_tokens_details as unknown as { cached_tokens?: number })?.cached_tokens || 0, pout);
@@ -275,7 +275,7 @@ export async function runComputerUse(o: CuOpts): Promise<CuResult> {
     tk.usd += c;
   };
   /**
-   * Fallback driver for models that do not accept the native computer tool (e.g. muse-wonder-1.0 on some accounts):
+   * Fallback driver for models that do not accept the native computer tool on some accounts:
    * vision chat → JSON actions in screenshot pixels → the same xdotool executor.
    */
   const visionDrive = async (m: string, left: number): Promise<{ text: string; steps: number; stopped?: string }> => {

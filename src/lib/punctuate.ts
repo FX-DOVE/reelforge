@@ -15,7 +15,6 @@ const PROPER: Record<string, string> = {
   daniel: "Daniel",
   olivia: "Olivia",
   chisom: "Chisom",
-  meta: "Meta",
   ai: "AI",
   k: "K",
   "i'm": "I'm",

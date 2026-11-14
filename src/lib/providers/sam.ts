@@ -1,4 +1,4 @@
-/** SAM 3.1 (Meta Model API, Responses): segment every instance of a concept (e.g. "person") in a frame → boxes/masks. Used to isolate a character within a shot for the vision review; it does not by itself guarantee identity across separately generated scenes. */
+/** Person segmentation via the primary AI provider’s Responses API: segment every instance of a concept (e.g. "person") in a frame → boxes/masks. Used to isolate a character within a shot for the vision review; it does not by itself guarantee identity across separately generated scenes. */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -7,9 +7,9 @@ import { promisify } from "node:util";
 import { getConfig } from "../config";
 import { record } from "../usage";
 import { assertQuota } from "../quota";
-import { imageToDataUrl } from "./meta";
+import { imageToDataUrl } from "./ai";
 
-export const samOn = () => !!getConfig("META_API_KEY") && getConfig("SAM_ENABLED") === "on";
+export const samOn = () => !!getConfig("AI_API_KEY") && getConfig("SAM_ENABLED") === "on";
 export interface Box {
   id: number;
   x1: number;
@@ -23,10 +23,10 @@ export interface Box {
 
 export async function samBoxes(file: string, concept: string): Promise<Box[]> {
   assertQuota();
-  const base = (getConfig("META_BASE_URL") || "https://api.meta.ai/v1").replace(/\/$/, "");
+  const base = (getConfig("AI_BASE_URL") || "https://api.meta.ai/v1").replace(/\/$/, "");
   const r = await fetch(base + "/responses", {
     method: "POST",
-    headers: { Authorization: `Bearer ${getConfig("META_API_KEY")}`, "Content-Type": "application/json", Accept: "text/event-stream" },
+    headers: { Authorization: `Bearer ${getConfig("AI_API_KEY")}`, "Content-Type": "application/json", Accept: "text/event-stream" },
     body: JSON.stringify({
       model: "sam-3.1",
       stream: true,
@@ -65,7 +65,7 @@ export async function samBoxes(file: string, concept: string): Promise<Box[]> {
       }
     }
   }
-  record("continuity-sam", "Meta Muse", "sam-3.1", undefined, 1);
+  record("continuity-sam", "Primary AI", "sam-3.1", undefined, 1);
   const out: Box[] = [];
   for (const m of text.matchAll(/(?:^|[>,])(\d+)<\|box;x1=(\d+);y1=(\d+);x2=(\d+);y2=(\d+);w=(\d+);h=(\d+)(?:;c=([\d.]+))?\|>/g))
     out.push({ id: +m[1], x1: +m[2], y1: +m[3], x2: +m[4], y2: +m[5], w: +m[6], h: +m[7], c: m[8] ? +m[8] : undefined });

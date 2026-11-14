@@ -1,14 +1,14 @@
 /**
  * Shot animator. Primary: HyperFrames (Apache-2.0, local headless Chrome + GSAP, in the `hf` sidecar) rendering a
- * template from a fixed library; Muse Spark only fills a schema-validated JSON spec (never code). Fallback: FFmpeg motion.
- * Never uses HyperFrames transcribe/init --video (non-Meta Whisper) or any HeyGen cloud/voice/publish feature.
+ * template from a fixed library; the primary AI only fills a schema-validated JSON spec (never code). Fallback: FFmpeg motion.
+ * Never uses the animator's transcribe/init --video path or any third-party cloud/voice/publish feature.
  */
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { db, mediaPath, projectMediaDir } from "./db";
 import { getConfig } from "./config";
-import { structured } from "./providers/meta";
+import { structured } from "./providers/ai";
 import { findShot } from "./studio";
 import { aspectSize, type Project, type Shot } from "./types";
 
@@ -86,7 +86,7 @@ function defaultSpec(p: Project, sh: Shot, i: number): MotionSpec {
   return validateSpec({ template: t, panX: i % 2 ? 0.5 : -0.5, title: p.title }, p);
 }
 
-/** compose_scene: Muse Spark picks a template + slot values for each shot as JSON only. One LLM call per project (credit-efficient). */
+/** compose_scene: the primary AI picks a template + slot values for each shot as JSON only. One LLM call per project (credit-efficient). */
 export async function composeScenes(p: Project, shotIds?: string[], note = "") {
   const all = p.scenes.flatMap((s) => s.shots);
   const list = all.filter((s) => !shotIds?.length || shotIds.includes(s.id));

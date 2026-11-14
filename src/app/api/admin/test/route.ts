@@ -4,15 +4,15 @@ import { adminGate } from "@/lib/auth";
 import { MEDIA_DIR, mediaUrl } from "@/lib/db";
 import { ffmpeg, probeDuration } from "@/lib/ffmpeg";
 import { listProviders, runProvider } from "@/lib/providers/videoProviders";
-import { getConfig, metaOnly, providerLive, setConfig, META_ONLY_NOTE, type Provider } from "@/lib/config";
+import { getConfig, normalizeProviderPref, providerLock, providerLive, setConfig, PROVIDER_LOCK_NOTE } from "@/lib/config";
 import { usageReport } from "@/lib/usage";
-import { endpoint, generateImage } from "@/lib/providers/meta";
+import { endpoint, generateImage } from "@/lib/providers/ai";
 import { deskShot, runComputerUse, type CuResult } from "@/lib/computer";
 import { deskContext } from "@/lib/desk";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
-/** Admin-only connectivity tests. {kind:"meta"|"baseten"|"fallback"|"computer"} — never returns key material. */
+/** Admin-only connectivity tests. {kind:"primary"|"director"|"fallback"|"computer"|…} — never returns key material. Older kind names are still accepted. */
 export async function POST(req: Request) {
   {
     const g = await adminGate();
@@ -23,9 +23,10 @@ export async function POST(req: Request) {
   const t0 = Date.now();
   const ms = () => Date.now() - t0;
   try {
-    if (kind === "meta" || kind === "baseten" || kind === "fallback") {
-      const w = kind as Provider;
-      if (w === "fallback" && metaOnly()) return Response.json({ ok: false, message: META_ONLY_NOTE });
+    if (kind === "meta" || kind === "baseten" || kind === "fallback" || kind === "primary" || kind === "director") {
+      const w = normalizeProviderPref(kind);
+      if (w === "auto") return Response.json({ ok: false, message: "unknown test" }, { status: 400 });
+      if (w === "fallback" && providerLock()) return Response.json({ ok: false, message: PROVIDER_LOCK_NOTE });
       if (!providerLive(w)) return Response.json({ ok: false, message: "No key saved for this provider yet." });
       const e = endpoint(w, {});
       const r = await fetch(e.url + "/chat/completions", {
@@ -81,15 +82,15 @@ export async function POST(req: Request) {
       const outFile = path.join(dir, `img-${Date.now()}.png`);
       const via = await generateImage({ prompt: String(prompt).slice(0, 4000), aspect, outFile, label: "admin test" });
       return Response.json({
-        ok: via === "meta",
-        message: `${via === "meta" ? "Muse Image" : "mock"} in ${(ms() / 1000).toFixed(1)} s`,
+        ok: via === "primary",
+        message: `${via === "primary" ? "Image model" : "mock"} in ${(ms() / 1000).toFixed(1)} s`,
         url: mediaUrl(outFile),
         ms: ms(),
       });
     }
     if (kind === "contributor") {
-      if (!providerLive("meta")) return Response.json({ ok: false, message: "Save a Meta key first." });
-      const e = endpoint("meta", {});
+      if (!providerLive("primary")) return Response.json({ ok: false, message: "Save a primary AI key first." });
+      const e = endpoint("primary", {});
       const model = "muse-spark-1.3-contributor";
       const r = await fetch(e.url + "/chat/completions", {
         method: "POST",
@@ -99,18 +100,18 @@ export async function POST(req: Request) {
       });
       const txt = await r.text();
       if (r.ok) {
-        await setConfig("META_CONTRIBUTOR_OK", "yes");
+        await setConfig("AI_CONTRIBUTOR_OK", "yes");
         return Response.json({
           ok: true,
-          message: `Your key can call ${model} (${ms()} ms). Contributor mode is ${getConfig("META_CONTRIBUTOR_MODE") === "on" ? "ON — Director/general text use it; Meta may train on those inputs" : "still OFF — switch “Contributor mode (opt-in)” on to use it; Meta may train on those inputs"}.`,
+          message: `Your key can call the contributor model (${ms()} ms). Contributor mode is ${getConfig("AI_CONTRIBUTOR_MODE") === "on" ? "ON — Director/general text use it; the provider may train on those inputs" : "still OFF — switch “Contributor mode (opt-in)” on to use it; the provider may train on those inputs"}.`,
           ms: ms(),
         });
       }
-      if (r.status === 401) return Response.json({ ok: false, message: "Meta key rejected (401)." });
-      await setConfig("META_CONTRIBUTOR_OK", "no");
+      if (r.status === 401) return Response.json({ ok: false, message: "Primary AI key rejected (401)." });
+      await setConfig("AI_CONTRIBUTOR_OK", "no");
       return Response.json({
         ok: false,
-        message: `No contributor access for this key (HTTP ${r.status}) — Muse Spark 1.3 stays in use. ${txt.slice(0, 160)}`,
+        message: `No contributor access for this key (HTTP ${r.status}) — the general model stays in use. ${txt.slice(0, 160)}`,
         ms: ms(),
       });
     }
@@ -118,10 +119,10 @@ export async function POST(req: Request) {
       const shot = await deskShot(200).catch((e) => {
         throw new Error("Reel’s computer is unreachable: " + (e as Error).message);
       });
-      if (!providerLive("meta"))
+      if (!providerLive("primary"))
         return Response.json({
           ok: false,
-          message: `Desktop OK (screenshot ${Math.round((shot.length * 0.75) / 1024)} KB in ${ms()} ms) — add a Meta key to enable Meta computer use (Muse Spark 1.3 → Muse Wonder).`,
+          message: `Desktop OK (screenshot ${Math.round((shot.length * 0.75) / 1024)} KB in ${ms()} ms) — add a primary AI key to enable computer use.`,
           ms: ms(),
         });
       const r = await runComputerUse({
@@ -136,9 +137,9 @@ export async function POST(req: Request) {
       });
     }
     if (kind === "compare") {
-      // Same small task on Muse Spark 1.3 and Muse Wonder 1.0, one after the other (one shared desktop), no escalation.
-      if (!providerLive("meta"))
-        return Response.json({ ok: false, message: "Save a Meta key first — Compare runs the same computer-use task on muse-spark-1.3 and muse-wonder-1.0." });
+      // Same small task on the agent model and the escalation model, one after the other (one shared desktop), no escalation.
+      if (!providerLive("primary"))
+        return Response.json({ ok: false, message: "Save a primary AI key first — Compare runs the same computer-use task on the agent model and the escalation model." });
       await deskShot(0).catch((e) => {
         throw new Error("Reel’s computer is unreachable: " + (e as Error).message);
       });
@@ -179,8 +180,8 @@ export async function POST(req: Request) {
           };
         }
       };
-      const a = await one("muse-spark-1.3");
-      const b = await one("muse-wonder-1.0");
+      const a = await one(getConfig("AI_AGENT_MODEL") || "muse-spark-1.3");
+      const b = await one(getConfig("AI_ESCALATE_MODEL") || "muse-wonder-1.0");
       const fmt = (x: typeof a) =>
         `${x.model}: ${x.ok ? "✓ correct" : "✗"} · ${x.steps} steps · ${x.seconds}s · ${x.in}/${x.out} tok · ~$${x.usd} — “${x.text.slice(0, 80)}”${x.stopped ? ` (stopped: ${x.stopped})` : ""}`;
       return Response.json({ ok: a.ok || b.ok, message: `${fmt(a)}\n${fmt(b)}`, compare: [a, b], ms: ms() });

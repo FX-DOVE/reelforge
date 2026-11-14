@@ -1,11 +1,11 @@
 import { nanoid } from "nanoid";
 import { db } from "./db";
-import { chatP, llmLive, parseJson } from "./providers/meta";
+import { chatP, llmLive, parseJson } from "./providers/ai";
 import type { MemoryNote, Project } from "./types";
 import { inferAge, inferGender } from "./voices";
 
 /**
- * Per-user learning memory. After each meaningful step, Muse Spark distills SHORT, durable taste notes (genre, pacing, tone, look,
+ * Per-user learning memory. After each meaningful step, the primary AI distills SHORT, durable taste notes (genre, pacing, tone, look,
  * character/wardrobe habits, voice choices, things the user rejects) into a user-level store. Only the distilled notes are kept —
  * never scripts, media or story text — so the notes survive project deletion and feed the next project's prompts.
  */

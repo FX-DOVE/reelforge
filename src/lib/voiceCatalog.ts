@@ -1,6 +1,6 @@
 /**
  * Character voices are pitch/tempo shapes on the self-hosted voice engine, not third-party neural voices.
- * Ids are neutral ("voice-…"); older "mms-…" ids and legacy Edge-style ids still map here so existing projects keep a stable shape.
+ * Ids are neutral ("voice-…"); older voice ids and legacy neural-voice ids still map here so existing projects keep a stable shape.
  */
 export interface VoiceShape {
   id: string;

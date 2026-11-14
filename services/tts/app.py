@@ -8,7 +8,7 @@ LANGS = {"eng","yor","hau","ibo","pcm"}
 _m, _lock = {}, threading.Lock()
 def load(lang):
     if lang not in _m:
-        n = f"facebook/mms-tts-{lang}"
+        n = os.getenv("TTS_MODEL_TEMPLATE", "facebook/mms-tts-{lang}").format(lang=lang)
         _m[lang] = (AutoTokenizer.from_pretrained(n), VitsModel.from_pretrained(n).eval())
     return _m[lang]
 load("eng")
@@ -18,7 +18,7 @@ class Req(BaseModel):
     lang: str = "eng"
 @app.get("/health")
 def health(): return {"ok": True, "loaded": list(_m)}
-# Meta MMS-TTS (facebook/mms-tts-<lang>, VITS). In: JSON {text, lang}. Out: mono 16-bit WAV at the model sample rate.
+# Voice synthesis. In: JSON {text, lang}. Out: mono 16-bit WAV at the voice-model sample rate.
 @app.post("/tts")
 def tts(r: Req):
     if r.lang not in LANGS: raise HTTPException(400, "lang")
@@ -31,7 +31,7 @@ def tts(r: Req):
     b = io.BytesIO(); wf.write(b, m.config.sampling_rate, (np.clip(w, -1, 1) * 32767).astype(np.int16))
     return Response(b.getvalue(), media_type="audio/wav")
 
-# Dialogue-clarity ASR: Meta wav2vec2 (facebook/wav2vec2-base-960h), lazy-loaded, 16 kHz mono wav in.
+# Dialogue-clarity speech recognition, lazy-loaded. In: 16 kHz mono WAV.
 from fastapi import Request
 from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
 _asr = {}
@@ -44,7 +44,7 @@ async def stt(req: Request):
     if sr != 16000: raise HTTPException(400, "need 16 kHz wav")
     with _lock:
         if not _asr:
-            n = "facebook/wav2vec2-base-960h"
+            n = os.getenv("ASR_MODEL", "facebook/wav2vec2-base-960h")
             _asr["p"], _asr["m"] = Wav2Vec2Processor.from_pretrained(n), Wav2Vec2ForCTC.from_pretrained(n).eval()
         with torch.inference_mode():
             ids = _asr["m"](_asr["p"](a, sampling_rate=16000, return_tensors="pt").input_values).logits.argmax(-1)

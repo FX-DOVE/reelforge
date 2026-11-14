@@ -9,7 +9,7 @@ import { assignVoices, clearLinesFor } from "./voices";
 import { castLine, learn } from "./memory";
 import { voiceLabel } from "./voiceCatalog";
 import type { Project } from "./types";
-// which pipeline step each action belongs to (feeds the “Built with Meta” pipeline view)
+// which pipeline step each action belongs to (feeds the pipeline view)
 const STEP: Record<string, string> = {
   useIdea: "idea",
   writeScript: "screenplay",

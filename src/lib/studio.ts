@@ -7,7 +7,7 @@ import path from "node:path";
 import { nanoid } from "nanoid";
 import { db, mediaPath, mediaUrl, projectMediaDir } from "./db";
 import { autoLength, budget, estimateRuntime, fmtDur, lengthBrief } from "./runtime";
-import { generateImage, llmLive, structured, visionCheck } from "./providers/meta";
+import { generateImage, llmLive, structured, visionCheck } from "./providers/ai";
 import { cropBoxes, samBoxes, samOn } from "./providers/sam";
 import { getConfig } from "./config";
 import { withStep } from "./usage";
@@ -45,7 +45,7 @@ function ctx(p: Project, purpose: "director" | "script" = "director", skill?: Ge
   return `Mode: ${MODES[p.mode]}. Format: ${FORMATS[p.format].label} (${aspect}, platform max ${FORMATS[p.format].maxSec}s). ${lengthBrief(Math.min(p.targetSec || autoLength(p), FORMATS[p.format].maxSec))} Visual style: ${styleText(p)}.${g ? `\n\n${genreBrief(g, skill!)}\n\n` : ""}${memoryBrief(p.ownerId, purpose)}${g ? "\n(The user's learned preferences above override the genre defaults where they conflict.)" : ""}`;
 }
 
-/** Muse Spark picks the film style from the idea + brainstorm (+ the user's learned taste) unless the user chose one. */
+/** The primary AI picks the film style from the idea + brainstorm (+ the user's learned taste) unless the user chose one. */
 export async function pickGenre(p: Project, extra = ""): Promise<GenreSkill | undefined> {
   if (p.filmStyleManual || p.mode !== "drama") return genreFor(p);
   const text = [p.title, p.idea, extra, ...p.brainstorm.slice(-6).map((m) => m.content)].filter(Boolean).join("\n").slice(0, 4000);
@@ -166,7 +166,7 @@ Finally.
 FADE OUT.`;
 }
 
-/** MMS (Meta's open TTS) reads plain words cleanly but stumbles on slang, rare names, numerals and long tongue-twisters. */
+/** The self-hosted voice engine reads plain words cleanly but stumbles on slang, rare names, numerals and long tongue-twisters. */
 function voiceWritingNote(p?: Project) {
   const vm =
     p?.voiceMode === "narration"
@@ -176,7 +176,7 @@ function voiceWritingNote(p?: Project) {
         : "";
   return (
     vm +
-    (ttsProvider().id === "meta-mms"
+    (["voice", "meta-mms"].includes(ttsProvider().id)
       ? "Dialogue will be voiced by a synthetic voice: write lines of 4–14 words using clear, common, easily pronounced English words; spell numbers as words; avoid abbreviations, symbols, heavy slang, stacked consonant clusters and unusual invented names (if a culture-specific word is essential, use it at most once per line and keep the rest simple)."
       : "")
   );
@@ -230,7 +230,7 @@ export async function writeScript(p: Project, instruction: string) {
   return { source };
 }
 
-/** One or two Muse passes that trim/extend the script until its estimated runtime is within ±10% of the target. */
+/** One or two primary-AI passes that trim/extend the script until its estimated runtime is within ±10% of the target. */
 export async function fitLength(p: Project, script: string, onStep?: (t: string) => void) {
   const target = p.targetSec || autoLength(p);
   let est = estimateRuntime(script).sec;
@@ -468,7 +468,7 @@ export async function assetImage(p: Project, assetId: string, extra = "") {
     if (li) refs.push(mediaPath(li.url));
   }
   const file = path.join(projectMediaDir(p.id), `asset-${a.id}-${Date.now()}.png`);
-  // Muse Image 1.0: paint this character/location/prop reference sheet (in: locked spec prompt; out: PNG sheet).
+  // Paint this character/location/prop reference sheet (in: locked spec prompt; out: PNG sheet).
   const source = await generateImage({ prompt, aspect: coerceAspect(p.format, p.aspect), outFile: file, refs, label: `${a.kind}: ${a.name}`, style: p.style });
   const v = newVersion(mediaUrl(file), prompt, source);
   await db.update(p.id, (x) => {
@@ -484,7 +484,7 @@ export async function assetImage(p: Project, assetId: string, extra = "") {
 
 /**
  * Review an AI reference sheet against its spec (Spark vision). Pass → auto-approved. Fail → regenerate with the
- * reviewer's notes (Muse Image edit of the sheet), up to CONTINUITY_RETRIES; still failing → "needs attention" (manual Approve).
+ * reviewer's notes (an image edit of the sheet), up to CONTINUITY_RETRIES; still failing → "needs attention" (manual Approve).
  */
 export async function reviewReference(pid: string, assetId: string) {
   const max = Math.max(0, Math.min(5, parseInt(getConfig("CONTINUITY_RETRIES") || "2")));
@@ -761,7 +761,7 @@ export async function generateFrame(p: Project, shotId: string, which: "start" |
   }
   const prompt = shotPrompt(p, sh, which, change);
   const file = path.join(projectMediaDir(p.id), `shot-${sh.id}-${which}-${Date.now()}.png`);
-  // Muse Image 1.0: storyboard start/end frame, conditioned on the cast/location/prop reference sheets.
+  // Storyboard start/end frame, conditioned on the cast/location/prop reference sheets.
   const source = await generateImage({ prompt, aspect: coerceAspect(p.format, p.aspect), outFile: file, refs, label: `Shot ${sh.index + 1} · ${which} frame`, style: p.style });
   const v = newVersion(mediaUrl(file), change ? `EDIT: ${change}` : prompt, source);
   await db.update(p.id, (x) => {
@@ -812,7 +812,7 @@ export async function checkContinuity(p: Project, shotId: string) {
     const prev = pi > 0 ? shots[pi - 1] : undefined;
     const pf = prev ? prev.endFrame.find((v) => v.id === prev.activeEnd) || prev.startFrame.find((v) => v.id === prev.activeStart) : undefined;
     const prevRef = pf ? [{ name: "Previous shot (state to carry over)", file: mediaPath(pf.url) }] : [];
-    // Muse Spark 1.3 vision: continuity check of this frame against references + previous shot; issues trigger a fix edit.
+    // Vision continuity check of this frame against references + previous shot; issues trigger a fix edit.
     const v = await visionCheck(
       mediaPath(frame.url),
       [...refs.map((r) => ({ ...r, name: `${r.name} reference sheet` })), ...prevRef, ...crops.map((f, i) => ({ name: `Person crop ${i + 1}`, file: f }))],
@@ -881,7 +881,7 @@ const setState = (pid: string, shotId: string, patch: Partial<NonNullable<Shot["
   });
 
 /**
- * Review shots against the locked bibles; auto-fix failures with a Muse Image edit (approved refs + corrected prompt),
+ * Review shots against the locked bibles; auto-fix failures with an image edit (approved refs + corrected prompt),
  * re-check, up to CONTINUITY_RETRIES. Then Passed / Fixed / Needs attention. One runner per project; extra shots queue.
  */
 export async function autoContinuity(pid: string, shotIds?: string[]) {

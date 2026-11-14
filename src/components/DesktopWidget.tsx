@@ -6,7 +6,7 @@ import { ModeToggle, RealDesk, useDesk, useInputMode } from "./RealDesk";
 import { HomeScreen, Scaled, SleepScreen, type DeskApp } from "./DeskApps";
 import { ArrowLeft, ArrowRight, MessageCircle, Hand, Maximize2, Minimize2, Minus, Monitor, RotateCw, Smartphone, Square, X } from "lucide-react";
 
-/** App-wide "computer" widget: the agent's live virtual desktop in a floating window (Grok-style). */
+/** App-wide "computer" widget: the agent's live virtual desktop in a floating window. */
 type Sess = {
   id: string;
   status: string;

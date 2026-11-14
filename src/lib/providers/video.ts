@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import { getConfig, metaOnly } from "../config";
+import { getConfig, providerLock } from "../config";
 import { ffmpeg } from "../ffmpeg";
 import { aspectSize, type Aspect } from "../types";
 
@@ -77,9 +77,9 @@ export const veoVideo: VideoProvider = {
   id: "veo",
   label: "Google Veo 3.1 (first + last frame)",
   async generate(r, o) {
-    const key = o?.key || getConfig("GEMINI_API_KEY");
+    const key = o?.key || getConfig("VIDEO_ENGINE_API_KEY");
     if (!key) throw new Error("Veo is not configured");
-    const model = o?.model || getConfig("VEO_MODEL") || "veo-3.1-generate-preview";
+    const model = o?.model || getConfig("VIDEO_ENGINE_MODEL") || "veo-3.1-generate-preview";
     const b64 = (f: string) => fs.readFileSync(f).toString("base64");
     const instance: Record<string, unknown> = { prompt: r.prompt, image: { bytesBase64Encoded: b64(r.startFrame), mimeType: "image/png" } };
     if (r.endFrame) instance.lastFrame = { bytesBase64Encoded: b64(r.endFrame), mimeType: "image/png" };
@@ -111,5 +111,5 @@ export const veoVideo: VideoProvider = {
 
 export const VIDEO_PROVIDERS = [mockVideo, veoVideo];
 export function videoProvider(): VideoProvider {
-  return !metaOnly() && getConfig("VIDEO_PROVIDER") === "veo" && getConfig("GEMINI_API_KEY") ? veoVideo : mockVideo;
+  return !providerLock() && getConfig("VIDEO_PROVIDER") === "veo" && getConfig("VIDEO_ENGINE_API_KEY") ? veoVideo : mockVideo;
 }

@@ -62,7 +62,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
       if (!(x.format in FORMATS)) x.format = prevFormat;
       x.aspect = coerceAspect(x.format, x.aspect);
       if (x.targetSec != null) x.targetSec = clampTarget(x.format, x.targetSec);
-      // picking a film style by hand pins it (Muse stops auto-picking) and moves the music bed to the genre's default
+      // picking a film style by hand pins it (the primary AI stops auto-picking) and moves the music bed to the genre's default
       if ("filmStyle" in b && b.filmStyle !== before.filmStyle) {
         x.filmStyleManual = true;
         if (x.music !== "none" && !("music" in b)) x.music = GENRES[b.filmStyle as keyof typeof GENRES].music;

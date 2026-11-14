@@ -9,7 +9,7 @@ export interface ImageVersion {
   url: string;
   prompt: string;
   createdAt: string;
-  source: "meta" | "mock" | "upload";
+  source: "primary" | "meta" | "mock" | "upload" | string;
 }
 
 export interface Asset {
@@ -78,7 +78,7 @@ export interface Shot {
   durationLocked?: boolean;
   /** which TTS engine voiced this line ("none" = TTS unavailable) */
   audioProvider?: string;
-  /** HyperFrames template + slot values (schema-validated JSON from Muse Spark) */
+  /** Shot-animator template + slot values (schema-validated JSON from the primary AI) */
   motionSpec?: import("./motion").MotionSpec;
   /** genre beat type from the film-style skill (establish, action, impact, dialogue, reaction…) */
   beat?: string;
@@ -174,7 +174,7 @@ export interface Project {
   customStyle?: string;
   /** film style / genre skill id (src/lib/genres); default "blockbuster" */
   filmStyle?: string;
-  /** true once the user picked the film style; otherwise Muse may pick it from the idea/brainstorm */
+  /** true once the user picked the film style; otherwise the primary AI may pick it from the idea/brainstorm */
   filmStyleManual?: boolean;
   /** how the story is voiced: character dialogue or a narrator voice-over (agent/user choice) */
   voiceMode?: "dialogue" | "narration";

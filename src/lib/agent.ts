@@ -1,7 +1,7 @@
 import { nanoid } from "nanoid";
 import { ENGINE_NAME } from "./brand";
 import { db } from "./db";
-import { chatP, chatStream, llmLive, parseJson, type Msg } from "./providers/meta";
+import { chatP, chatStream, llmLive, parseJson, type Msg } from "./providers/ai";
 import { brainstormStream } from "./brainstorm";
 import { maybeAutoResearch } from "./autoresearch";
 import { getSession, startResearch, type Task } from "./research";
@@ -715,7 +715,7 @@ export function agentStream(o: {
                 : { role: t.role, content: t.content },
             );
         const say = async (instruction: string) => {
-          const meta: { provider?: string; model?: string } = {};
+          const info: { provider?: string; model?: string } = {};
           let full = "";
           emit({ type: "thinking" });
           for await (const d of chatStream(
@@ -728,9 +728,9 @@ export function agentStream(o: {
               },
             ],
             { temperature: 0.5, agent: true },
-            meta,
+            info,
           )) {
-            if (!full) emit({ type: "provider", provider: meta.provider === "demo" ? "demo" : ENGINE_NAME });
+            if (!full) emit({ type: "provider", provider: info.provider === "demo" ? "demo" : ENGINE_NAME });
             const cut = (full + d).search(/\n?\s*(CALL\s*\{|```|\n\s*\[)/);
             if (cut >= 0) {
               const rest = (full + d).slice(full.length, cut);
@@ -743,7 +743,7 @@ export function agentStream(o: {
             if (full.length > 1400) break;
           }
           conv.turns.push({ role: "assistant", content: full.trim(), at: now() });
-          emit({ type: "turn_end", provider: meta.provider ? (meta.provider === "demo" ? "demo" : ENGINE_NAME) : undefined });
+          emit({ type: "turn_end", provider: info.provider ? (info.provider === "demo" ? "demo" : ENGINE_NAME) : undefined });
         };
         type Step = { tool: string; args?: Record<string, unknown> };
         const plan = async (): Promise<Step[]> => {

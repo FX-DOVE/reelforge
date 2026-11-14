@@ -6,11 +6,11 @@ import { mockImage } from "./mock-image";
 import { record } from "../usage";
 import { assertQuota } from "../quota";
 
-/** Meta Model API adapter (OpenAI-compatible). Live when META_API_KEY is configured, otherwise demo/mock mode. */
-export const metaLive = () => !!getConfig("META_API_KEY");
-/** Any real LLM (Meta or the OpenAI-compatible fallback) available for text/vision. */
+/** Primary AI provider adapter (OpenAI-compatible). Live when AI_API_KEY is configured, otherwise demo/mock mode. */
+export const aiLive = () => !!getConfig("AI_API_KEY");
+/** Any real LLM (primary provider or the OpenAI-compatible fallback) available for text/vision. */
 export const llmLive = () => llmChain().length > 0;
-const base = () => (getConfig("META_BASE_URL") || "https://api.meta.ai/v1").replace(/\/$/, "");
+const base = () => (getConfig("AI_BASE_URL") || "https://api.meta.ai/v1").replace(/\/$/, "");
 
 type Part = { type: "text"; text: string } | { type: "image_url"; image_url: { url: string } };
 export interface Msg {
@@ -18,10 +18,10 @@ export interface Msg {
   content: string | Part[];
 }
 
-async function metaFetch(p: string, body: unknown, isForm = false) {
+async function aiFetch(p: string, body: unknown, isForm = false) {
   const res = await fetch(base() + p, {
     method: "POST",
-    headers: { Authorization: `Bearer ${getConfig("META_API_KEY")}`, ...(isForm ? {} : { "Content-Type": "application/json" }) },
+    headers: { Authorization: `Bearer ${getConfig("AI_API_KEY")}`, ...(isForm ? {} : { "Content-Type": "application/json" }) },
     body: isForm ? (body as FormData) : JSON.stringify(body),
   });
   if (!res.ok) throw new Error(`AI API ${p} ${res.status}: ${(await res.text()).slice(0, 400)}`);
@@ -49,31 +49,28 @@ export interface LlmResult {
 }
 
 /**
- * META MODEL ROUTER — picks which Meta Muse model answers each task.
- *   Muse Spark 1.3  → default for writing, directing, agent/computer use and vision continuity review.
- *   Muse Wonder 1.0 → selectable per task in Admin, and the escalation target for hard tasks (see computer.ts).
- * In: task name + options. Out: the model id string sent to the Meta Model API.
+ * Per-task model router (ids are configured in Admin; cheap general model by default).
+ * In: task name + options. Out: the model id string sent to the primary AI provider.
  */
-/** Per-task Meta model (cheap by default; everything switchable in Admin). */
-export function metaModel(task: LlmTask, o: LlmOpts = {}) {
-  if (task === "agent") return getConfig("META_AGENT_MODEL") || "muse-spark-1.3";
-  if (task === "review" || o.vision) return getConfig("META_REVIEW_MODEL") || "muse-spark-1.3";
+export function aiModel(task: LlmTask, o: LlmOpts = {}) {
+  if (task === "agent") return getConfig("AI_AGENT_MODEL") || "muse-spark-1.3";
+  if (task === "review" || o.vision) return getConfig("AI_REVIEW_MODEL") || "muse-spark-1.3";
   // contributor only when explicitly opted in (Admin) and the access check passed
   if (task === "director" || task === "general") {
     if (contributorOn()) return "muse-spark-1.3-contributor";
-    const m = task === "director" ? getConfig("META_DIRECTOR_MODEL") : getConfig("META_TEXT_MODEL");
+    const m = task === "director" ? getConfig("AI_DIRECTOR_MODEL") : getConfig("AI_TEXT_MODEL");
     return !m || m === "auto" || m.includes("contributor") ? "muse-spark-1.3" : m;
   }
   return "muse-spark-1.3";
 }
 export function endpoint(which: Provider, o: LlmOpts) {
-  if (which === "meta") return { url: base(), key: getConfig("META_API_KEY")!, name: "Meta Muse", model: o.model || metaModel(taskOf(o), o) };
-  if (which === "baseten")
+  if (which === "primary") return { url: base(), key: getConfig("AI_API_KEY")!, name: "Primary AI", model: o.model || aiModel(taskOf(o), o) };
+  if (which === "director")
     return {
-      url: (getConfig("BASETEN_BASE_URL") || "https://inference.baseten.co/v1").replace(/\/$/, ""),
-      key: getConfig("BASETEN_API_KEY")!,
-      name: "Baseten",
-      model: getConfig("BASETEN_MODEL") || "meta-models/muse-spark-open-1026",
+      url: (getConfig("DIRECTOR_BASE_URL") || "https://inference.baseten.co/v1").replace(/\/$/, ""),
+      key: getConfig("DIRECTOR_API_KEY")!,
+      name: "Director",
+      model: getConfig("DIRECTOR_MODEL") || "meta-models/muse-spark-open-1026",
     };
   return {
     url: (getConfig("FALLBACK_BASE_URL") || "https://api.x.ai/v1").replace(/\/$/, ""),
@@ -82,23 +79,19 @@ export function endpoint(which: Provider, o: LlmOpts) {
     model: (o.vision ? getConfig("FALLBACK_VISION_MODEL") : getConfig("FALLBACK_MODEL")) || "grok-4-fast-non-reasoning",
   };
 }
-function body(model: string, messages: Msg[], o: LlmOpts, stream = false, meta = false) {
+function body(model: string, messages: Msg[], o: LlmOpts, stream = false, cache = false) {
   return JSON.stringify({
     model,
     messages,
     temperature: o.temperature ?? 0.7,
     stream,
     ...(stream ? { stream_options: { include_usage: true } } : {}),
-    ...(meta ? { prompt_cache_key: `reelforge-${taskOf(o)}` } : {}),
+    ...(cache ? { prompt_cache_key: `reelforge-${taskOf(o)}` } : {}),
     ...(o.json ? { response_format: { type: "json_object" } } : {}),
   });
 }
 
-/**
- * META CALL (text/vision chat): POST {META_BASE}/chat/completions with Muse Spark 1.3 / Muse Wonder 1.0.
- * In: chat messages (text, or text+images for vision). Out: the model's reply text plus which provider/model answered.
- */
-/** Provider chain: Meta Muse first (when keyed), then the OpenAI-compatible fallback. Reports who answered. */
+/** Provider chain: primary AI first (when keyed), then Director, then the OpenAI-compatible fallback. Reports who answered. */
 export async function chatP(messages: Msg[], o: LlmOpts = {}): Promise<LlmResult> {
   assertQuota();
   const errs: string[] = [];
@@ -109,7 +102,7 @@ export async function chatP(messages: Msg[], o: LlmOpts = {}): Promise<LlmResult
         fetch(e.url + "/chat/completions", {
           method: "POST",
           headers: { Authorization: `Bearer ${e.key}`, "Content-Type": "application/json" },
-          body: body(e.model, messages, oo, false, w === "meta"),
+          body: body(e.model, messages, oo, false, w === "primary"),
           signal: AbortSignal.timeout(Number(process.env.LLM_TIMEOUT_MS) || 240000),
         });
       let r = await go(o).catch(async (err) => {
@@ -134,8 +127,8 @@ export async function chat(messages: Msg[], o: LlmOpts = {}) {
   return (await chatP(messages, o)).text;
 }
 
-/** Streaming chat through the chain. Yields text deltas; `meta` is filled with the provider that answered. */
-export async function* chatStream(messages: Msg[], o: LlmOpts, meta: { provider?: string; model?: string }) {
+/** Streaming chat through the chain. Yields text deltas; `info` is filled with the provider that answered. */
+export async function* chatStream(messages: Msg[], o: LlmOpts, info: { provider?: string; model?: string }) {
   assertQuota();
   const errs: string[] = [];
   for (const w of llmChain(taskOf(o))) {
@@ -145,7 +138,7 @@ export async function* chatStream(messages: Msg[], o: LlmOpts, meta: { provider?
       const r = await fetch(e.url + "/chat/completions", {
         method: "POST",
         headers: { Authorization: `Bearer ${e.key}`, "Content-Type": "application/json" },
-        body: body(e.model, messages, o, true, w === "meta"),
+        body: body(e.model, messages, o, true, w === "primary"),
         signal: AbortSignal.timeout(180000),
       }).then(async (x) =>
         x.status === 400
@@ -158,12 +151,12 @@ export async function* chatStream(messages: Msg[], o: LlmOpts, meta: { provider?
           : x,
       );
       if (!r.ok || !r.body) throw new Error(`${r.status}: ${(await r.text()).slice(0, 300)}`);
-      meta.provider = e.name;
-      meta.model = e.model;
+      info.provider = e.name;
+      info.model = e.model;
       const reader = r.body.getReader();
       const dec = new TextDecoder();
       let buf = "";
-      // some servers (Baseten/vLLM) send cumulative usage on every chunk — keep the last one and record a single call
+      // some OpenAI-compatible servers send cumulative usage on every chunk — keep the last one and record a single call
       let usage: unknown;
       let opened = true;
       try {
@@ -214,7 +207,7 @@ export function parseJson<T>(s: string): T {
   return JSON.parse(start > 0 ? body.slice(start) : body);
 }
 
-/** Ask Muse for structured JSON; fall back to a deterministic local planner in demo mode. */
+/** Ask the primary AI for structured JSON; fall back to a deterministic local planner in demo mode. */
 export async function structured<T>(
   system: string,
   user: string,
@@ -228,7 +221,7 @@ export async function structured<T>(
       { role: "system", content: system + "\nRespond with valid JSON only." },
       { role: "user", content: user },
     ],
-    { json: true, task, model: llmChain(task)[0] === "meta" ? model : undefined },
+    { json: true, task, model: llmChain(task)[0] === "primary" ? model : undefined },
   );
   // user-facing "written by" label: the studio engine, never the vendor (the usage log keeps the real provider)
   return { data: parseJson<T>(out.text), source: ENGINE_NAME };
@@ -236,11 +229,7 @@ export async function structured<T>(
 
 const SIZES: Record<string, string> = { "9:16": "1024x1792", "16:9": "1792x1024", "1:1": "1024x1024", "4:5": "1024x1280" };
 
-/**
- * META CALL (images): Muse Image 1.0 via /images/generations (prompt only) or /images/edits (prompt + up to 4 reference images).
- * In: prompt, aspect ratio, optional reference sheets. Out: a PNG written to opts.outFile. Used for reference sheets, storyboard frames.
- */
-/** Muse Image: text→image, or image edit/reference-conditioned generation when refs are given. */
+/** Image generation: text→image, or image edit/reference-conditioned generation when refs are given. */
 export async function generateImage(opts: {
   prompt: string;
   aspect: string;
@@ -248,14 +237,14 @@ export async function generateImage(opts: {
   refs?: string[];
   label?: string;
   style?: string;
-}): Promise<"meta" | "mock"> {
-  if (!metaLive()) {
+}): Promise<"primary" | "mock"> {
+  if (!aiLive()) {
     await mockImage({ ...opts });
-    record("image", "Demo", "placeholder (no Meta key)", undefined, 1);
+    record("image", "Demo", "placeholder (no AI key)", undefined, 1);
     return "mock";
   }
   assertQuota();
-  const model = getConfig("META_IMAGE_MODEL") || "muse-image-1.0";
+  const model = getConfig("AI_IMAGE_MODEL") || "muse-image-1.0";
   let r;
   const refs = (opts.refs || []).filter((f) => fs.existsSync(f)).slice(0, 4);
   if (refs.length) {
@@ -264,27 +253,23 @@ export async function generateImage(opts: {
     fd.set("prompt", opts.prompt);
     fd.set("size", SIZES[opts.aspect] || "1024x1024");
     fd.set("output_format", "png");
-    // Meta wants image[0], image[1], … (consecutive indices), not image[]
+    // The image-edit endpoint wants image[0], image[1], … (consecutive indices), not image[]
     refs.forEach((f, i) =>
       fd.append(`image[${i}]`, new Blob([fs.readFileSync(f)], { type: /\.jpe?g$/i.test(f) ? "image/jpeg" : "image/png" }), path.basename(f)),
     );
-    r = await metaFetch("/images/edits", fd, true);
+    r = await aiFetch("/images/edits", fd, true);
   } else {
-    r = await metaFetch("/images/generations", { model, prompt: opts.prompt, n: 1, size: SIZES[opts.aspect] || "1024x1024", output_format: "png" });
+    r = await aiFetch("/images/generations", { model, prompt: opts.prompt, n: 1, size: SIZES[opts.aspect] || "1024x1024", output_format: "png" });
   }
   const d = r.data?.[0];
   if (d?.b64_json) fs.writeFileSync(opts.outFile, Buffer.from(d.b64_json, "base64"));
   else if (d?.url) fs.writeFileSync(opts.outFile, Buffer.from(await (await fetch(d.url)).arrayBuffer()));
   else throw new Error("The image engine returned no image");
-  record("image", "Meta Muse", model, undefined, 1);
-  return "meta";
+  record("image", "Primary AI", model, undefined, 1);
+  return "primary";
 }
 
-/**
- * META CALL (vision review): Muse Spark 1.3 looks at a generated frame next to the reference sheets and the production bible.
- * In: frame + reference images + bible text. Out: JSON {ok, issues[], fix_prompt} — fix_prompt drives a Muse Image re-edit.
- */
-/** Muse Spark vision: compare a frame against reference sheets + production bible. */
+/** Vision review: compare a frame against reference sheets + the production bible. */
 export async function visionCheck(frame: string, refs: { name: string; file: string }[], bible: string, shotText: string) {
   const content: Part[] = [
     {

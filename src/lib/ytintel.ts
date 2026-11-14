@@ -3,15 +3,15 @@ import path from "node:path";
 import { nanoid } from "nanoid";
 import { DATA_DIR } from "./db";
 import { getConfig } from "./config";
-import { chatP, generateImage, llmLive, parseJson } from "./providers/meta";
+import { chatP, generateImage, llmLive, parseJson } from "./providers/ai";
 import { suggest } from "./youtube";
 import { UA } from "./research";
 
 /**
  * YouTube Intelligence — a vidIQ-style competitor + SEO report we compute ourselves (vidIQ has no public API and is never scraped).
  * Data: YouTube Data API v3 when YOUTUBE_API_KEY is set, otherwise YouTube's public search/watch/channel pages (the same JSON the
- * website renders) + YouTube autocomplete. Generation: Meta Muse Spark (titles, script, thumbnails, tags, description) and
- * optionally Muse Image (thumbnail mockup). Reports are per-user files under DATA_DIR/ytintel/<owner>/.
+ * website renders) + YouTube autocomplete. Generation: the primary AI writes titles, script, thumbnails, tags and description,
+ * and can optionally mock up a thumbnail image. Reports are per-user files under DATA_DIR/ytintel/<owner>/.
  */
 export interface YtVideo { id: string; title: string; channel: string; channelId?: string; views: number; published?: string; ageHours?: number; vph?: number; duration?: string; outlier?: number; tags?: string[]; description?: string; uploadHour?: number; uploadDay?: string }
 export interface YtChannel { id: string; name: string; subs?: string; medianViews?: number; sampled: number; topTitle?: string }
@@ -171,7 +171,7 @@ async function runReport(r: YtReport, o: { topic: string; audience?: string; min
   if (o.mockup !== false && r.thumbnails?.length) {
     step("Drawing a thumbnail mockup for concept 1…");
     const t = r.thumbnails[0];
-    try { const how = await generateImage({ prompt: `YouTube thumbnail, 16:9, high contrast, bold readable large text "${t.text}". ${t.composition}. Colours: ${t.colors}. Emotion: ${t.emotion}. Topic: ${r.topic}. Clean, punchy, professional.`, aspect: "16:9", outFile: thumbPath(r.ownerId, r.id, 1) }); if (how === "meta") t.image = `/api/ytintel/${r.id}/thumb/1`; } catch (e) { step(`Thumbnail mockup failed: ${(e as Error).message.slice(0, 80)}`); }
+    try { const how = await generateImage({ prompt: `YouTube thumbnail, 16:9, high contrast, bold readable large text "${t.text}". ${t.composition}. Colours: ${t.colors}. Emotion: ${t.emotion}. Topic: ${r.topic}. Clean, punchy, professional.`, aspect: "16:9", outFile: thumbPath(r.ownerId, r.id, 1) }); if (how === "primary") t.image = `/api/ytintel/${r.id}/thumb/1`; } catch (e) { step(`Thumbnail mockup failed: ${(e as Error).message.slice(0, 80)}`); }
   }
   r.status = "done";
   if (r.projectId) try { const { db } = await import("./db"); const p = db.getProject(r.projectId); if (p && (p.ownerId === r.ownerId || r.ownerId === "admin")) { await db.update(p.id, (x) => { x.yt = { reportId: r.id, title: r.titles?.[0]?.title || r.topic, description: r.description || "", tags: (r.keywords || []).slice(0, 15).map((k) => k.keyword), hashtags: r.hashtags || [], thumbnail: r.thumbnails?.[0] ? `${r.thumbnails[0].text} — ${r.thumbnails[0].composition}` : undefined }; }); step("Filled the project's YouTube title, description and tags"); } } catch { /* project gone */ }

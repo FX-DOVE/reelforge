@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { AsyncLocalStorage } from "node:async_hooks";
-import { getConfig, metaOnly } from "./config";
+import { getConfig, providerLock } from "./config";
 
 // Prices are NOT hardcoded facts: they come from Admin → Pricing (editable; defaults are only a starting point).
 const triple = (k: string) => {
@@ -13,7 +13,7 @@ export function priceOf(model: string): { in: number; cached: number; out: numbe
   if (/contributor/.test(model)) return triple("PRICE_CONTRIBUTOR");
   if (/^muse-wonder/.test(model)) return triple("PRICE_WONDER");
   if (/^muse-spark-1\.\d$/.test(model)) return triple("PRICE_SPARK");
-  if (/muse-spark-open|^meta-models\//.test(model)) return triple("PRICE_BASETEN");
+  if (/muse-spark-open|^meta-models\//.test(model)) return triple("PRICE_DIRECTOR");
   return undefined;
 }
 export function imagePrice(model: string) {
@@ -79,7 +79,7 @@ function escRows(): EscalationRow[] {
 }
 type StepStore = { pid: string; step: string; uid?: string };
 const steps = (g.__rfStep ||= new AsyncLocalStorage<StepStore>());
-/** Tag every model call inside fn with a project + pipeline step (feeds the “Built with Meta” pipeline view). */
+/** Tag every model call inside fn with a project + pipeline step (feeds the pipeline view). */
 export function withStep<T>(pid: string, step: string, fn: () => T): T {
   return steps.run({ pid, step, uid: steps.getStore()?.uid }, fn);
 }
@@ -89,14 +89,14 @@ export const currentUid = () => steps.getStore()?.uid;
 export function enterStep(pid: string, step: string) {
   steps.enterWith({ pid, step, uid: steps.getStore()?.uid });
 }
-/** Remember who is spending Meta credits for the rest of this async flow (quota). */
+/** Remember who is spending AI credits for the rest of this async flow (quota). */
 export function enterUser(uid: string) {
   const prev = steps.getStore();
   steps.enterWith(prev ? { ...prev, uid } : { pid: "", step: "", uid });
 }
 
-const METERED = /muse|baseten|\bsam\b|meta muse/i;
-/** Meta API calls (Muse text/image, Baseten, SAM) count toward the per-user quota. Self-hosted MMS / wav2vec2 and local ffmpeg do not. */
+const METERED = /muse|baseten|\bsam\b|meta muse|primary ai|\bdirector\b/i;
+/** Billable AI calls (text, vision, image, segmentation, Director) count toward the per-user quota. Self-hosted voice/speech and local ffmpeg do not. */
 export function meteredSince(uid: string, windowMs: number, owner: (pid?: string) => string | undefined) {
   const cut = Date.now() - windowMs;
   let n = 0;
@@ -176,11 +176,11 @@ export function anonymizeProject(pid: string) {
 export function projectTrace(pid: string) {
   return rows().filter((r) => r.pid === pid);
 }
-/** External engines must not show up as active usage while the model policy (META_ONLY) is on. */
-const NON_META_LOG = /edge|eleven|xai|grok|veo|\bltx\b|minimax|hailuo|openai|claude|omni|anthropic/i;
+/** External engines must not show up as active usage while the model policy (AI_PROVIDER_LOCK) is on. */
+const EXTERNAL_LOG = /edge|eleven|xai|grok|veo|\bltx\b|minimax|hailuo|openai|claude|omni|anthropic/i;
 export function usageReport(days = 30) {
   const since = Date.now() - days * 864e5;
-  const all = rows().filter((r) => Date.parse(r.at) >= since && !(metaOnly() && NON_META_LOG.test(`${r.provider} ${r.model}`)));
+  const all = rows().filter((r) => Date.parse(r.at) >= since && !(providerLock() && EXTERNAL_LOG.test(`${r.provider} ${r.model}`)));
   const agg = (k: (r: UsageRow) => string) =>
     Object.values(
       all.reduce(

@@ -59,10 +59,10 @@ A compose file for a small VPS lives at `deploy/docker-compose.vps.yml`.
 |---|---|
 | `APP_SECRET` | Encrypts stored secrets and signs session cookies. Required in production. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Admin login (`ADMIN_PASSWORD_HASH` accepts a bcrypt hash instead). |
-| `META_API_KEY`, `META_BASE_URL` | Primary AI provider key and endpoint. Can also be set in `/admin`. |
-| `META_ONLY` | Model policy — `on` (default) keeps every call on the primary provider. |
-| `BASETEN_API_KEY` | Optional Director provider key. |
-| `MMS_TTS_URL` | Voice service URL. Defaults to `http://tts:8000` in Compose. |
+| `AI_API_KEY`, `AI_BASE_URL` | Primary AI provider key and endpoint. Can also be set in `/admin`. |
+| `AI_PROVIDER_LOCK` | Model policy — `on` (default) keeps every call on the primary provider. |
+| `DIRECTOR_API_KEY` | Optional Director provider key. |
+| `TTS_URL` | Voice service URL. Defaults to `http://tts:8000` in Compose. |
 | `DATA_DIR` | Database, jobs and media cache. Default `./data`. |
 | `R2_ENABLED`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_ENDPOINT` | Cloudflare R2 media storage. Files are streamed through `/api/files` and cached on disk; `R2_PUBLIC_URL` is optional. |
 | `LANDING_CDN_BASE` | Optional CDN base for the landing-page films. |
@@ -80,7 +80,7 @@ Keys saved in `/admin` are encrypted with `APP_SECRET`. `.env` and `data/` are g
 src/app               pages and API route handlers
 src/lib               production pipeline, AI routing, storage, auth, quotas
 src/components        studio workspace, landing page, admin console
-services/mms-tts      self-hosted voice + speech-recognition service
+services/tts          self-hosted voice + speech-recognition service
 services/hyperframes  shot animator (falls back to FFmpeg when it is down)
 desk                  Linux desktop the agent drives
 deploy/               VPS compose file

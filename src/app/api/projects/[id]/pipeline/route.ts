@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireProject } from "@/lib/guard";
-import { contributorOn, getConfig, llmChain, metaOnly, providerName, type LlmTask } from "@/lib/config";
-import { endpoint, metaLive } from "@/lib/providers/meta";
+import { contributorOn, getConfig, llmChain, providerLock, providerName, type LlmTask } from "@/lib/config";
+import { endpoint, aiLive } from "@/lib/providers/ai";
 import { samOn } from "@/lib/providers/sam";
 import { ttsProvider, TTS_LABEL } from "@/lib/providers/tts";
 import { chain } from "@/lib/providers/videoProviders";
@@ -11,26 +11,30 @@ import { ENGINE_NAME, engineRole } from "@/lib/brand";
 export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ id: string }> };
 
-/** In-house engine calls (as opposed to optional external fallbacks). */
-const isMeta = (provider: string, model: string) =>
-  provider === "Meta Muse" || /muse|^meta-models\/|^sam|wav2vec|mms-tts|facebook\/mms|facebook\/wav2vec/i.test(`${provider} ${model}`);
-const NON_META_AI = /edge|eleven|xai|grok|veo|\bltx\b|minimax|hailuo|openai|claude|omni|anthropic/i;
+/** In-house engine calls (as opposed to optional external fallbacks). Includes legacy usage-log labels. */
+const isPrimary = (provider: string, model: string) =>
+  provider === "Primary AI" ||
+  provider === "Director" ||
+  provider === ENGINE_NAME ||
+  provider === "Meta Muse" ||
+  /muse|^meta-models\/|^sam|wav2vec|mms-tts|facebook\/mms|facebook\/wav2vec/i.test(`${provider} ${model}`);
+const EXTERNAL_AI = /edge|eleven|xai|grok|veo|\bltx\b|minimax|hailuo|openai|claude|omni|anthropic/i;
 
 /** Process view: which model did each step of this project (from the run log), and which will run next (from routing). */
 export async function GET(_: Request, { params }: Ctx) {
   const g = await requireProject((await params).id);
   if (g instanceof Response) return g;
   const p = g.p;
-  const rows = projectTrace(p.id).filter((r) => !(metaOnly() && NON_META_AI.test(`${r.provider} ${r.model}`)));
+  const rows = projectTrace(p.id).filter((r) => !(providerLock() && EXTERNAL_AI.test(`${r.provider} ${r.model}`)));
   const plannedLlm = (t: LlmTask, vision = false) => {
     const w = llmChain(t)[0];
-    if (!w) return { provider: "Demo", model: "offline planner", meta: false };
+    if (!w) return { provider: "Demo", model: "offline planner", primary: false };
     const e = endpoint(w, { task: t, vision });
-    return { provider: providerName(w), model: e.model, meta: isMeta(providerName(w), e.model) };
+    return { provider: providerName(w), model: e.model, primary: isPrimary(providerName(w), e.model) };
   };
-  const img = metaLive()
-    ? { provider: "Meta Muse", model: getConfig("META_IMAGE_MODEL") || "muse-image-1.0", meta: true }
-    : { provider: "Demo", model: "placeholder images (add an AI key in Admin)", meta: false };
+  const img = aiLive()
+    ? { provider: "Primary AI", model: getConfig("AI_IMAGE_MODEL") || "muse-image-1.0", primary: true }
+    : { provider: "Demo", model: "placeholder images (add an AI key in Admin)", primary: false };
   const shots = p.scenes.flatMap((s) => s.shots);
   const live = p.assets.filter((a) => !isDraft(a));
   const chars = live.filter((a) => a.kind === "character");
@@ -89,7 +93,7 @@ export async function GET(_: Request, { params }: Ctx) {
                   chain(p.videoProvider)[0]?.type === "mock" || !chain(p.videoProvider)[0]
                     ? "FFmpeg motion over storyboard stills"
                     : chain(p.videoProvider)[0].name,
-                meta: false,
+                primary: false,
               },
             ]
           : []),
@@ -103,7 +107,7 @@ export async function GET(_: Request, { params }: Ctx) {
       detail: reviewed.length
         ? `${reviewed.length}/${shots.length} reviewed automatically · ${shots.filter((s) => s.continuity?.state === "fixed").length} auto-fixed · ${shots.filter((s) => s.continuity?.state === "attention").length} need attention`
         : "Runs automatically after shots are generated",
-      planned: [plannedLlm("review", true), ...(samOn() ? [{ provider: "Meta Muse", model: "sam-3.1 (person segmentation)", meta: true }] : [])],
+      planned: [plannedLlm("review", true), ...(samOn() ? [{ provider: "Primary AI", model: "sam-3.1 (person segmentation)", primary: true }] : [])],
     },
     {
       id: "fix",
@@ -120,8 +124,8 @@ export async function GET(_: Request, { params }: Ctx) {
       done: p.render.status === "done",
       detail: p.render.status === "done" ? "Exported" : p.render.status === "running" || p.render.status === "queued" ? p.render.message : "Not exported yet",
       planned: [
-        { provider: "Voice", model: TTS_LABEL[ttsProvider().id] || ttsProvider().id, meta: ttsProvider().id === "meta-mms" },
-        { provider: "FFmpeg", model: "local render", meta: false },
+        { provider: "Voice", model: TTS_LABEL[ttsProvider().id] || ttsProvider().id, primary: ["voice", "meta-mms"].includes(ttsProvider().id) },
+        { provider: "FFmpeg", model: "local render", primary: false },
       ],
     },
   ];
@@ -131,7 +135,7 @@ export async function GET(_: Request, { params }: Ctx) {
       mine.reduce(
         (m, r) => {
           const k = `${r.provider}·${r.model}`;
-          const a = (m[k] ||= { provider: r.provider, model: r.model, meta: isMeta(r.provider, r.model), calls: 0, tokens: 0, images: 0, usd: 0, last: r.at });
+          const a = (m[k] ||= { provider: r.provider, model: r.model, primary: isPrimary(r.provider, r.model), calls: 0, tokens: 0, images: 0, usd: 0, last: r.at });
           a.calls++;
           a.tokens += r.in + r.out;
           a.images += r.images || 0;
@@ -139,14 +143,14 @@ export async function GET(_: Request, { params }: Ctx) {
           a.last = r.at;
           return m;
         },
-        {} as Record<string, { provider: string; model: string; meta: boolean; calls: number; tokens: number; images: number; usd: number; last: string }>,
+        {} as Record<string, { provider: string; model: string; primary: boolean; calls: number; tokens: number; images: number; usd: number; last: string }>,
       ),
     );
     return { ...s, used };
   });
-  const metaCalls = rows.filter((r) => isMeta(r.provider, r.model)).length;
+  const primaryCalls = rows.filter((r) => isPrimary(r.provider, r.model)).length;
   // Users see studio departments ("Story engine", "Voice engine"…), never vendor or model names.
-  type Row = { provider: string; model: string; meta: boolean; calls?: number; tokens?: number; images?: number; usd?: number; last?: string };
+  type Row = { provider: string; model: string; primary: boolean; calls?: number; tokens?: number; images?: number; usd?: number; last?: string };
   const neutral = <T extends Row>(list: T[]): T[] => {
     const m = new Map<string, T>();
     for (const r of list) {
@@ -160,13 +164,13 @@ export async function GET(_: Request, { params }: Ctx) {
         prev.images = (prev.images || 0) + (r.images || 0);
         prev.usd = (prev.usd || 0) + (r.usd || 0);
         prev.last = r.last;
-      } else if (!prev) m.set(k, { ...r, provider: demo ? "Demo" : ENGINE_NAME, model, meta: !demo });
+      } else if (!prev) m.set(k, { ...r, provider: demo ? "Demo" : ENGINE_NAME, model, primary: !demo });
     }
     return [...m.values()];
   };
   return NextResponse.json({
     stages: out.map((s) => ({ ...s, used: neutral(s.used), planned: neutral(s.planned) })),
     contributor: contributorOn(),
-    totals: { calls: rows.length, metaCalls, usd: +rows.reduce((a, r) => a + r.usd, 0).toFixed(4) },
+    totals: { calls: rows.length, primaryCalls, usd: +rows.reduce((a, r) => a + r.usd, 0).toFixed(4) },
   });
 }

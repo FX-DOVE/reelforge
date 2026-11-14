@@ -8,7 +8,7 @@ import path from "node:path";
 import { DATA_DIR } from "./db";
 import { getConfig, llmChain } from "./config";
 import { db } from "./db";
-import { chatP, llmLive, metaLive, parseJson, type Msg } from "./providers/meta";
+import { chatP, llmLive, aiLive, parseJson, type Msg } from "./providers/ai";
 import { enterStep } from "./usage";
 
 export type Task = "trending" | "analyse" | "watch" | "custom" | "topic";
@@ -49,7 +49,7 @@ export interface Session {
   trending: Video[];
   frames: string[];
   transcript?: string;
-  mode: "meta-wonder" | "llm-agent" | "scripted" | "manual";
+  mode: "computer-use" | "llm-agent" | "scripted" | "manual";
   provider: string;
   error?: string;
   stop?: boolean;
@@ -752,11 +752,11 @@ async function finalNotes(s: Session) {
   s.provider ||= r.provider;
 }
 
-// ───────────── Muse Wonder (Meta Responses API computer use) ─────────────
+// ───────────── Computer use (Responses API) ─────────────
 async function wonderLoop(s: Session, page: Page) {
-  const base = (getConfig("META_BASE_URL") || "https://api.meta.ai/v1").replace(/\/$/, "");
-  const key = getConfig("META_API_KEY");
-  const model = getConfig("META_AGENT_MODEL") || "muse-spark-1.3";
+  const base = (getConfig("AI_BASE_URL") || "https://api.meta.ai/v1").replace(/\/$/, "");
+  const key = getConfig("AI_API_KEY");
+  const model = getConfig("AI_AGENT_MODEL") || "muse-spark-1.3";
   s.provider = "ReelForge AI · computer use";
   await goto(page, s.task === "watch" && s.url ? s.url : "https://www.youtube.com");
   await log(s, page, "Open YouTube");
@@ -821,7 +821,7 @@ async function wonderLoop(s: Session, page: Page) {
   }
 }
 
-// ───────────── Muse Wonder native computer use on the real desktop ─────────────
+// ───────────── Native computer use on the real desktop ─────────────
 async function deskWonder(s: Session, brief: string, steps = s.maxSteps) {
   const r = await runComputerUse({
     task: brief,
@@ -1009,8 +1009,8 @@ export function startResearch(o: {
   ownerId?: string;
   workspace?: string;
 }) {
-  // Muse Wonder computer use is the default whenever a Meta key is set; otherwise the vision/text agent on OmniRoute/fallback.
-  const mode: Session["mode"] = metaLive() ? "meta-wonder" : llmLive() ? "llm-agent" : "scripted";
+  // Native computer use is the default whenever a primary AI key is set; otherwise the vision/text agent on the fallback LLM.
+  const mode: Session["mode"] = aiLive() ? "computer-use" : llmLive() ? "llm-agent" : "scripted";
   const s: Session = {
     id: nanoid(10),
     goal: o.goal,
@@ -1057,8 +1057,8 @@ export function startResearch(o: {
       const page = await (dctx || (await profileContext())).newPage();
       pages.set(s.id, page);
       if (s.task === "topic") {
-        // fast, bounded pipeline; with a Meta key Muse Wonder first drives the desktop for a few steps (the user watches it live)
-        if (mode === "meta-wonder" && dctx) {
+        // fast, bounded pipeline; with a primary AI key the agent first drives the desktop for a few steps (the user watches it live)
+        if (mode === "computer-use" && dctx) {
           try {
             await deskWonder(s, TASK_BRIEF.topic(s) + " Keep it quick (max ~8 actions) and finish with 5 bullet findings.", 8);
           } catch (e) {
@@ -1070,7 +1070,7 @@ export function startResearch(o: {
           await log(s, null, "Writing the research summary…", undefined, "info");
           await topicSummary(s);
         }
-      } else if (mode === "meta-wonder" && dctx) {
+      } else if (mode === "computer-use" && dctx) {
         try {
           await deskWonder(
             s,
@@ -1080,7 +1080,7 @@ export function startResearch(o: {
           await log(s, null, "Computer use failed — switching to the vision agent", (e as Error).message.slice(0, 200), "error");
           await llmLoop(s, page);
         }
-      } else if (mode === "meta-wonder") {
+      } else if (mode === "computer-use") {
         try {
           await wonderLoop(s, page);
         } catch (e) {

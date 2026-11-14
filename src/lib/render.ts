@@ -17,7 +17,7 @@ const hasAudio = (f: string) => {
     return false;
   }
 };
-import { chat, llmLive, structured } from "./providers/meta";
+import { chat, llmLive, structured } from "./providers/ai";
 import { findShot, genreFor } from "./studio";
 import { genreBrief } from "./genres";
 import { MAX_WPS, clarity, slowDown, speakable, sttOn, transcribe } from "./dialogue";
@@ -50,7 +50,7 @@ export async function voiceShot(p: Project, shotId: string, opts: { spoken?: str
   if (!text) return null;
   const voice = sh.narration ? p.narratorVoice : voiceFor(p, sh.speaker);
   const file = path.join(projectMediaDir(p.id), `voice-${sh.id}-${Date.now()}.mp3`);
-  // Meta MMS-TTS voices the line (narration / non-drama projects); out: MP3 for the mix.
+  // The self-hosted voice engine voices the line (narration / non-drama projects); out: MP3 for the mix.
   const provider = await speak(opts.spoken || text, voice, file);
   let dur = await probeDuration(file);
   if (opts.tempo && opts.tempo < 1) dur = await slowDown(file, opts.tempo);
@@ -112,7 +112,7 @@ export async function clarityShot(pid: string, shotId: string) {
       return { ok, issues, wer: werV, wps, attempts };
     }
     attempts++;
-    // fix 1: speakable text (+ slow if rushed); fix 2: speakable and 12% slower; fix 3: Muse Spark rewrites it in plain MMS-friendly words
+    // fix 1: speakable text (+ slow if rushed); fix 2: speakable and 12% slower; fix 3: the primary AI rewrites it in plain, clearly spoken words
     if (attempts === 3) {
       const simple = await mmsFriendly(text, heard).catch(() => null);
       if (!simple || simple.toLowerCase() === text.toLowerCase()) {
@@ -132,7 +132,7 @@ export async function clarityShot(pid: string, shotId: string) {
   }
 }
 
-/** Rewrite a line the Meta MMS voice keeps garbling into short, common, clearly-sounding words with the same meaning. */
+/** Rewrite a line the voice engine keeps garbling into short, common, clearly-sounding words with the same meaning. */
 async function mmsFriendly(text: string, heard?: string) {
   if (!llmLive()) return null;
   const { data } = await structured<{ line: string }>(
@@ -302,7 +302,7 @@ export function videoEstimate(p: Project) {
 }
 
 /** Subtitle cues: ≤ 42 characters per line, ≤ 2 lines per cue; long lines split across cues in proportion to their length. */
-/** Word-level timings inside a voiced line from its real MMS audio length: weighted by syllable-ish size, pauses after punctuation. */
+/** Word-level timings inside a voiced line from its real audio length: weighted by syllable-ish size, pauses after punctuation. */
 /** Length of a shot in the cut: fitted to its voice line (250 ms lead-in + line + breath), unless locked. */
 export function segDur(sh: Shot, adur: number) {
   const trimS = sh.trimStart || 0;
@@ -596,7 +596,7 @@ export async function renderProject(projectId: string) {
       fs.copyFileSync(srt, srtOut);
       fs.writeFileSync(srtOut.replace(/\.srt$/, ".vtt"), "WEBVTT\n\n" + subs.join("\n").replace(/(\d\d:\d\d:\d\d),(\d\d\d)/g, "$1.$2"));
     }
-    // word-level captions (timed from the real MMS audio length of each line): sidecar SRT + JSON for karaoke-style players
+    // word-level captions (timed from the real audio length of each line): sidecar SRT + JSON for karaoke-style players
     if (words.length) {
       const wsrt = final.replace(/\.mp4$/, ".words.srt");
       fs.writeFileSync(wsrt, words.map((x, k) => `${k + 1}\n${srtTime(x.a)} --> ${srtTime(x.b)}\n${x.w}\n`).join("\n"));

@@ -1,5 +1,5 @@
 import { getConfig } from "./config";
-import { chatP, llmLive, parseJson } from "./providers/meta";
+import { chatP, llmLive, parseJson } from "./providers/ai";
 import { profileContext, UA } from "./research";
 
 /** YouTube keyword + transcript tooling (no API key needed; Data API used when YOUTUBE_API_KEY is set). */

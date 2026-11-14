@@ -56,8 +56,8 @@ describe("voices", () => {
   });
 });
 
-describe("meta-only gates", () => {
-  it("blocks third-party TTS while Meta-only is on", () => {
+describe("provider-lock gates", () => {
+  it("blocks third-party TTS while the primary-provider lock is on", () => {
     assert.equal(thirdPartyTtsAllowed(true, "on"), false);
     assert.equal(thirdPartyTtsAllowed(true, undefined), false);
     assert.equal(thirdPartyTtsAllowed(false, "on"), true);

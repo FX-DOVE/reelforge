@@ -2,13 +2,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { MsEdgeTTS, OUTPUT_FORMAT } from "msedge-tts";
-import { getConfig, metaOnly } from "../config";
+import { getConfig, providerLock } from "../config";
 import { record } from "../usage";
 import { ffmpeg, probeDuration } from "../ffmpeg";
 import { shapeIsFemale, voiceShape, VOICES } from "../voiceCatalog";
 
 /**
- * Pluggable text-to-speech. Default: Meta MMS-TTS (self-hosted). Edge/ ElevenLabs / xAI / OpenAI-compatible slots are configured in Admin.
+ * Pluggable text-to-speech. Default: the self-hosted voice engine. Optional external voice slots are configured in Admin.
  *
  * Robustness: every line is split into short sentence chunks, each chunk is synthesized with a hard timeout and up to
  * 3 attempts (fresh connection, backoff), chunks are concatenated with ffmpeg, and if the primary engine still fails we
@@ -60,7 +60,7 @@ const elevenlabs: TTSProvider = {
     const id = voice.startsWith("en-") ? "21m00Tcm4TlvDq8ikWAM" : voice;
     const r = await fetchT(`https://api.elevenlabs.io/v1/text-to-speech/${id}`, {
       method: "POST",
-      headers: { "xi-api-key": getConfig("ELEVENLABS_API_KEY")!, "Content-Type": "application/json", accept: "audio/mpeg" },
+      headers: { "xi-api-key": getConfig("EXTERNAL_TTS_API_KEY")!, "Content-Type": "application/json", accept: "audio/mpeg" },
       body: JSON.stringify({ text, model_id: "eleven_multilingual_v2" }),
     });
     if (!r.ok) throw new Error("ElevenLabs " + r.status);
@@ -109,38 +109,38 @@ const espeak: TTSProvider = {
 
 function configured(): TTSProvider[] {
   const out: TTSProvider[] = [];
-  if (getConfig("ELEVENLABS_API_KEY")) out.push(elevenlabs);
-  if (getConfig("XAI_API_KEY")) out.push(openaiCompatible("xai", "https://api.x.ai/v1", getConfig("XAI_API_KEY")!, "grok-tts"));
+  if (getConfig("EXTERNAL_TTS_API_KEY")) out.push(elevenlabs);
+  if (getConfig("LLM_FALLBACK_API_KEY")) out.push(openaiCompatible("xai", "https://api.x.ai/v1", getConfig("LLM_FALLBACK_API_KEY")!, "grok-tts"));
   if (getConfig("TTS_COMPAT_URL")) out.push(openaiCompatible("openai-compatible", getConfig("TTS_COMPAT_URL")!, getConfig("TTS_COMPAT_KEY") || "", "tts-1"));
   return out;
 }
 
 /**
- * Meta MMS-TTS (facebook/mms-tts-eng, VITS), self-hosted in the `tts` container. MMS has one voice per language, so each
- * character "voice" id becomes a deterministic pitch/tempo shift by gender/age (female higher, male lower, child highest)
- * plus a small per-id offset, then loudness-normalised.
+ * Self-hosted voice engine in the `tts` container. One voice per language, so each character "voice" id becomes a
+ * deterministic pitch/tempo shift by gender/age (female higher, male lower, child highest) plus a small per-id offset,
+ * then loudness-normalised.
  */
-export const MMS_URL = () => getConfig("MMS_TTS_URL") || "http://tts:8000";
-/** Pitch/tempo for a character id. Known shapes (including legacy Edge ids) are stable; unknown ids get a small offset. */
-export function mmsShape(voice: string) {
+export const ttsServiceUrl = () => getConfig("TTS_URL") || "http://tts:8000";
+/** Pitch/tempo for a character id. Known shapes (including legacy ids) are stable; unknown ids get a small offset. */
+export function voiceShapeFor(voice: string) {
   return voiceShape(voice);
 }
 /**
- * META CALL (speech): Meta MMS-TTS. POST {MMS_URL}/tts with {text, lang}.
- * In: one dialogue line. Out: 16 kHz WAV from the model → pitch/tempo-shaped per character → loudness-normalised MP3 at outFile.
+ * Speech synthesis: POST {ttsServiceUrl}/tts with {text, lang}.
+ * In: one dialogue line. Out: 16 kHz WAV from the voice model → pitch/tempo-shaped per character → loudness-normalised MP3 at outFile.
  */
-const mms: TTSProvider = {
-  id: "meta-mms",
+const hostedVoice: TTSProvider = {
+  id: "voice",
   async synth(text, voice, outFile) {
     const r = await fetchT(
-      MMS_URL() + "/tts",
-      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, lang: getConfig("MMS_LANG") || "eng" }) },
+      ttsServiceUrl() + "/tts",
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, lang: getConfig("TTS_LANG") || "eng" }) },
       90_000,
     );
-    if (!r.ok) throw new Error("MMS TTS " + r.status);
-    const wav = outFile + ".mms.wav";
+    if (!r.ok) throw new Error("TTS " + r.status);
+    const wav = outFile + ".tts.wav";
     fs.writeFileSync(wav, Buffer.from(await r.arrayBuffer()));
-    const { pitch, tempo } = mmsShape(voice);
+    const { pitch, tempo } = voiceShapeFor(voice);
     const sr = 16000;
     // asetrate shifts pitch+speed; atempo restores the speed (and applies the character tempo).
     const af = `asetrate=${Math.round(sr * pitch)},aresample=24000,atempo=${(tempo / pitch).toFixed(4)},highpass=f=70,loudnorm=I=-16:TP=-1.5:LRA=11`;
@@ -153,15 +153,16 @@ const mms: TTSProvider = {
 };
 
 /**
- * Model policy (META_ONLY): every runtime AI model must come from the primary provider.
- * Third-party voices stay behind THIRD_PARTY_TTS=on AND Meta-models-only switched off.
- * While META_ONLY is on (the default) Edge, ElevenLabs, xAI and OpenAI-compatible TTS cannot run.
+ * Model policy (AI_PROVIDER_LOCK): every runtime AI model must come from the primary provider.
+ * Third-party voices stay behind THIRD_PARTY_TTS=on AND the primary-provider lock switched off.
+ * While the lock is on (the default) optional external TTS engines cannot run.
  */
-export const thirdPartyTtsAllowed = (metaOnlyOn = metaOnly(), flag = getConfig("THIRD_PARTY_TTS")) => !metaOnlyOn && flag === "on";
+export const thirdPartyTtsAllowed = (locked = providerLock(), flag = getConfig("THIRD_PARTY_TTS")) => !locked && flag === "on";
 const thirdPartyOn = () => thirdPartyTtsAllowed();
 export function ttsProvider(): TTSProvider {
-  const p = getConfig("TTS_PROVIDER") || "meta-mms";
-  return (thirdPartyOn() && [edge, ...configured()].find((x) => x.id === p)) || mms;
+  const raw = getConfig("TTS_PROVIDER") || "voice";
+  const p = raw === "meta-mms" ? "voice" : raw;
+  return (thirdPartyOn() && [edge, ...configured()].find((x) => x.id === p)) || hostedVoice;
 }
 /** What /api/status and the studio should say is actually voicing lines. */
 export function effectiveTts() {
@@ -169,11 +170,11 @@ export function effectiveTts() {
   return { id, label: TTS_LABEL[id] || id };
 }
 
-/** Order: Meta MMS, (third-party only if explicitly enabled), then espeak-ng — an offline system voice, not an AI model. */
+/** Order: self-hosted voice engine, (third-party only if explicitly enabled), then espeak-ng — an offline system voice, not an AI model. */
 export function ttsChain(): TTSProvider[] {
   const seen = new Set<string>();
   const out: TTSProvider[] = [];
-  for (const x of [ttsProvider(), mms, ...(thirdPartyOn() ? [edge, ...configured()] : []), espeak])
+  for (const x of [ttsProvider(), hostedVoice, ...(thirdPartyOn() ? [edge, ...configured()] : []), espeak])
     if (!seen.has(x.id)) {
       seen.add(x.id);
       out.push(x);
@@ -181,7 +182,8 @@ export function ttsChain(): TTSProvider[] {
   return out;
 }
 export const TTS_LABEL: Record<string, string> = {
-  "meta-mms": "Meta MMS-TTS (facebook/mms-tts)",
+  voice: "Self-hosted voice engine",
+  "meta-mms": "Self-hosted voice engine",
   espeak: "espeak-ng (system voice, not AI)",
 };
 

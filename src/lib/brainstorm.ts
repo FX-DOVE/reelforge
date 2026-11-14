@@ -3,7 +3,7 @@ import { ENGINE_NAME } from "./brand";
 import { GENRES, GENRE_IDS, genreBrief, genreOf } from "./genres";
 import { db } from "./db";
 import { maybeAutoResearch } from "./autoresearch";
-import { chatP, chatStream, llmLive, parseJson, type Msg } from "./providers/meta";
+import { chatP, chatStream, llmLive, parseJson, type Msg } from "./providers/ai";
 import { FORMATS, MODES, STYLES, type ChatMsg, type Idea, type Project } from "./types";
 
 const MODE_BRIEF: Record<string, string> = {
@@ -125,21 +125,21 @@ export function brainstormStream(p: Project, message: string, autoResearch = fal
             })
           : Promise.resolve(null)
       ).catch(() => null);
-      const meta: { provider?: string; model?: string } = {};
+      const info: { provider?: string; model?: string } = {};
       let full = "";
       try {
         if (llmLive()) {
           for await (const t of chatStream(
             [{ role: "system", content: systemPrompt(p) }, ...history, { role: "user", content: message }],
             { temperature: 0.85, task: "director" },
-            meta,
+            info,
           )) {
-            if (!full) send({ type: "provider", provider: meta.provider === "demo" ? "demo" : ENGINE_NAME });
+            if (!full) send({ type: "provider", provider: info.provider === "demo" ? "demo" : ENGINE_NAME });
             full += t;
             send({ type: "delta", text: t });
           }
         } else {
-          meta.provider = "demo";
+          info.provider = "demo";
           send({ type: "provider", provider: "demo" });
           full = mockReply(p, message);
           for (const chunk of full.match(/[\s\S]{1,24}/g) || []) {
@@ -173,7 +173,7 @@ export function brainstormStream(p: Project, message: string, autoResearch = fal
           role: "assistant",
           content: clean,
           ideas,
-          provider: meta.provider ? (meta.provider === "demo" ? "demo" : ENGINE_NAME) : undefined,
+          provider: info.provider ? (info.provider === "demo" ? "demo" : ENGINE_NAME) : undefined,
           at: new Date().toISOString(),
         };
         await db.update(p.id, (x) => {

@@ -182,16 +182,16 @@ export function clarity(ref: string, hyp: string) {
 
 export const sttOn = () => (getConfig("DIALOGUE_CHECK") || "on") !== "off";
 
-/** Speech-to-text with Meta wav2vec2 (facebook/wav2vec2-base-960h) in the self-hosted voice service. */
+/** Speech-to-text via the self-hosted voice service. */
 /**
- * META CALL (speech recognition): Meta wav2vec2-base-960h. POST {MMS_URL}/stt with a 16 kHz mono WAV.
+ * Speech recognition: POST {TTS service}/stt with a 16 kHz mono WAV.
  * In: a voiced line (or mic recording). Out: the transcript, compared with the script to catch unclear lines and re-voice them.
  */
 export async function transcribe(file: string, _keyterms: string[] = []): Promise<string> {
   const wav = file + ".stt.wav";
   await ffmpeg(["-i", file, "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", wav]);
   try {
-    const base = getConfig("MMS_TTS_URL") || "http://tts:8000";
+    const base = getConfig("TTS_URL") || "http://tts:8000";
     const r = await fetch(base + "/stt", {
       method: "POST",
       headers: { "Content-Type": "audio/wav" },
@@ -200,7 +200,7 @@ export async function transcribe(file: string, _keyterms: string[] = []): Promis
     });
     if (!r.ok) throw new Error(`STT HTTP ${r.status}`);
     const j = (await r.json()) as { text?: string };
-    record("voice", "Meta", "Meta wav2vec2 (facebook/wav2vec2-base-960h)", undefined, 0, 0);
+    record("voice", "Voice", "speech-engine", undefined, 0, 0);
     return String(j.text || "");
   } finally {
     fs.rmSync(wav, { force: true });

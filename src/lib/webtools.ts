@@ -2,10 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { nanoid } from "nanoid";
 import { DATA_DIR } from "./db";
-import { chatP } from "./providers/meta";
+import { chatP } from "./providers/ai";
 import { UA } from "./research";
 
-/** Fast web research for the Reel agent: Bing results page → read the top pages → Muse Spark writes a sourced summary. */
+/** Fast web research for the Reel agent: search results page → read the top pages → the primary AI writes a sourced summary. */
 const strip = (h: string) =>
   h
     .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<noscript[\s\S]*?<\/noscript>/gi, " ")

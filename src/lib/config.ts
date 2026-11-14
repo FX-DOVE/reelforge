@@ -16,13 +16,13 @@ export interface FieldDef {
 // Everything an admin can configure. Secrets are AES-256-GCM encrypted at rest and never sent to the browser.
 export const FIELDS: FieldDef[] = [
   {
-    key: "META_ONLY",
+    key: "AI_PROVIDER_LOCK",
     label: "Primary-provider models only",
     secret: false,
     group: "Model policy",
     default: "on",
     options: ["on", "off"],
-    env: "META_ONLY",
+    env: "AI_PROVIDER_LOCK",
     help: "ON: only the primary AI provider (and its open weights on the Director provider) is called at runtime. LLM fallbacks and external video models are disabled; video is made with local FFmpeg motion (Ken Burns, parallax, crossfades) over the storyboard stills. The code is kept behind this flag.",
   },
   {
@@ -35,16 +35,16 @@ export const FIELDS: FieldDef[] = [
     help: 'OFF by default. ON: image-to-video shots animate the storyboard stills on your self-hosted GPU video worker, with native synchronized audio. Needs the "Video motion" provider (Admin → Video providers) with its worker key. Any failure falls back to the static stills.',
   },
   {
-    key: "META_API_KEY",
+    key: "AI_API_KEY",
     label: "Primary AI provider key",
     secret: true,
     group: "Primary AI provider",
-    env: "META_API_KEY",
-    help: "dev.meta.ai → API keys. Enables live Muse Spark / Wonder / Image.",
+    env: "AI_API_KEY",
+    help: "API key for the primary AI provider. Can also be set in the environment. Enables live text, vision, image and computer-use.",
   },
-  { key: "META_BASE_URL", label: "Base URL", secret: false, group: "Primary AI provider", default: "https://api.meta.ai/v1", env: "META_BASE_URL" },
+  { key: "AI_BASE_URL", label: "Base URL", secret: false, group: "Primary AI provider", default: "https://api.meta.ai/v1", env: "AI_BASE_URL" },
   {
-    key: "META_TEXT_MODEL",
+    key: "AI_TEXT_MODEL",
     label: "General model (chat, extraction)",
     secret: false,
     group: "Primary AI provider",
@@ -52,25 +52,25 @@ export const FIELDS: FieldDef[] = [
     options: ["muse-spark-1.3", "muse-wonder-1.0"],
   },
   {
-    key: "META_DIRECTOR_MODEL",
+    key: "AI_DIRECTOR_MODEL",
     label: "Director model on the primary provider (when the Director provider is unavailable)",
     secret: false,
     group: "Primary AI provider",
     default: "muse-spark-1.3",
     options: ["muse-spark-1.3", "muse-wonder-1.0"],
-    help: "Muse Spark 1.3 is the reliable default. Contributor mode (below) replaces it only when you opt in.",
+    help: "The general model is the reliable default. Contributor mode (below) replaces it only when you opt in.",
   },
   {
-    key: "META_CONTRIBUTOR_MODE",
+    key: "AI_CONTRIBUTOR_MODE",
     label: "Contributor mode (opt-in)",
     secret: false,
     group: "Primary AI provider",
     default: "off",
     options: ["off", "on"],
-    help: "OFF by default and never auto-selected. When ON (and the access test passes) Director + general text use muse-spark-1.3-contributor. the provider may use those inputs for training; only available in select countries. Every project shows a notice while it is on.",
+    help: "OFF by default and never auto-selected. When ON (and the access test passes) Director and general text use the provider’s contributor model. The provider may use those inputs for training; only available in select countries. Every project shows a notice while it is on.",
   },
   {
-    key: "META_CONTRIBUTOR_OK",
+    key: "AI_CONTRIBUTOR_OK",
     label: "Contributor access (set by “Check contributor access”)",
     secret: false,
     group: "Primary AI provider",
@@ -78,7 +78,7 @@ export const FIELDS: FieldDef[] = [
     options: ["unknown", "yes", "no"],
   },
   {
-    key: "META_REVIEW_MODEL",
+    key: "AI_REVIEW_MODEL",
     label: "Continuity / vision review model",
     secret: false,
     group: "Primary AI provider",
@@ -86,7 +86,7 @@ export const FIELDS: FieldDef[] = [
     options: ["muse-spark-1.3", "muse-wonder-1.0"],
   },
   {
-    key: "META_AGENT_MODEL",
+    key: "AI_AGENT_MODEL",
     label: "Computer-use & Reel agent model",
     secret: false,
     group: "Primary AI provider",
@@ -95,13 +95,13 @@ export const FIELDS: FieldDef[] = [
     help: "Drives Reel’s computer with the provider’s native computer-use tool.",
   },
   {
-    key: "META_ESCALATE_MODEL",
+    key: "AI_ESCALATE_MODEL",
     label: "Escalate hard tasks to",
     secret: false,
     group: "Primary AI provider",
     default: "muse-wonder-1.0",
     options: ["muse-wonder-1.0", "none"],
-    help: "ON by default: Muse Spark 1.3 runs first; if it errors, gets stuck repeatedly, or the task is flagged complex, the task is handed to muse-wonder-1.0. Every escalation is logged below with its reason, tokens and cost.",
+    help: "ON by default: the agent model runs first; if it errors, gets stuck repeatedly, or the task is flagged complex, the task is handed to the escalation model. Every escalation is logged below with its reason, tokens and cost.",
   },
   { key: "CU_ESCALATE_AFTER", label: "Escalate after N stuck/failed steps", secret: false, group: "Primary AI provider", default: "3" },
   {
@@ -149,10 +149,10 @@ export const FIELDS: FieldDef[] = [
     options: ["off", "on"],
     help: "Segments/tracks each person within a frame or clip so the reviewer can isolate that character (crop) for the vision review. It does not by itself guarantee the same identity across separately generated scenes — that comes from the character bible + approved reference images + the vision review.",
   },
-  { key: "META_IMAGE_MODEL", label: "Image model", secret: false, group: "Primary AI provider", default: "muse-image-1.0" },
+  { key: "AI_IMAGE_MODEL", label: "Image model", secret: false, group: "Primary AI provider", default: "muse-image-1.0" },
   {
     key: "PRICE_SPARK",
-    label: "muse-spark-1.3 — USD per 1M tokens (input / cached input / output)",
+    label: "General model — USD per 1M tokens (input / cached input / output)",
     secret: false,
     group: "Pricing (cost estimates)",
     default: "1.25/0.15/4.25",
@@ -160,74 +160,74 @@ export const FIELDS: FieldDef[] = [
   },
   {
     key: "PRICE_WONDER",
-    label: "muse-wonder-1.0 — USD per 1M tokens (in / cached / out)",
+    label: "Escalation model — USD per 1M tokens (in / cached / out)",
     secret: false,
     group: "Pricing (cost estimates)",
     default: "4/0.2/20",
   },
   {
     key: "PRICE_CONTRIBUTOR",
-    label: "muse-spark-1.3-contributor — USD per 1M tokens (in / cached / out)",
+    label: "Contributor model — USD per 1M tokens (in / cached / out)",
     secret: false,
     group: "Pricing (cost estimates)",
     default: "0.1/0.002/0.2",
   },
-  { key: "PRICE_IMAGE", label: "muse-image-1.0 — USD per image", secret: false, group: "Pricing (cost estimates)", default: "0.01" },
+  { key: "PRICE_IMAGE", label: "Image model — USD per image", secret: false, group: "Pricing (cost estimates)", default: "0.01" },
   { key: "PRICE_SAM", label: "sam-3.1 — USD per image", secret: false, group: "Pricing (cost estimates)", default: "0.0025" },
   {
-    key: "PRICE_BASETEN",
+    key: "PRICE_DIRECTOR",
     label: "Director provider — USD per 1M tokens (in / cached / out), blank = not priced",
     secret: false,
     group: "Pricing (cost estimates)",
   },
   {
-    key: "BASETEN_API_KEY",
+    key: "DIRECTOR_API_KEY",
     label: "Director provider API key",
     secret: true,
     group: "Director AI provider",
-    env: "BASETEN_API_KEY",
-    help: "baseten.co → API keys. OpenAI-compatible Model API.",
+    env: "DIRECTOR_API_KEY",
+    help: "API key for the optional Director provider (OpenAI-compatible). Used for brainstorm, script and shot-list tasks when routing is set to Director first.",
   },
   {
-    key: "BASETEN_BASE_URL",
+    key: "DIRECTOR_BASE_URL",
     label: "Base URL",
     secret: false,
     group: "Director AI provider",
     default: "https://inference.baseten.co/v1",
-    env: "BASETEN_BASE_URL",
+    env: "DIRECTOR_BASE_URL",
   },
   {
-    key: "BASETEN_MODEL",
+    key: "DIRECTOR_MODEL",
     label: "Director model",
     secret: false,
     group: "Director AI provider",
     default: "meta-models/muse-spark-open-1026",
-    env: "BASETEN_MODEL",
+    env: "DIRECTOR_MODEL",
   },
   {
     key: "ROUTE_DIRECTOR",
     label: "Director — brainstorm, script, character bible, shot list, video prompts",
     secret: false,
     group: "Task routing",
-    default: "baseten",
-    options: ["baseten", "meta", "fallback", "auto"],
-    help: "baseten = Director provider first, then the primary provider (contributor only if you opted in), then the fallback.",
+    default: "director",
+    options: ["director", "primary", "fallback", "auto"],
+    help: "director = Director provider first, then the primary provider (contributor only if you opted in), then the fallback.",
   },
   {
     key: "ROUTE_REVIEW",
     label: "Reviewer — script review & continuity checks (vision)",
     secret: false,
     group: "Task routing",
-    default: "meta",
-    options: ["meta", "baseten", "fallback", "auto"],
+    default: "primary",
+    options: ["primary", "director", "fallback", "auto"],
   },
   {
     key: "ROUTE_AGENT",
     label: "Agent — Reel chat & computer use",
     secret: false,
     group: "Task routing",
-    default: "meta",
-    options: ["meta", "baseten", "fallback", "auto"],
+    default: "primary",
+    options: ["primary", "director", "fallback", "auto"],
     help: "With a primary-provider key the desktop agent uses its native computer-use tool, starting on the agent model and escalating when needed.",
   },
   {
@@ -254,7 +254,7 @@ export const FIELDS: FieldDef[] = [
     secret: false,
     group: "AI brain (provider chain)",
     default: "auto",
-    options: ["auto", "meta", "fallback"],
+    options: ["auto", "primary", "fallback"],
     help: "auto = the primary provider when its key is set, otherwise the fallback. If it errors, the fallback answers.",
   },
   {
@@ -263,7 +263,7 @@ export const FIELDS: FieldDef[] = [
     secret: false,
     group: "AI brain (provider chain)",
     default: "https://api.x.ai/v1",
-    help: "Disabled by the model policy (primary-provider models only) while it is on. xAI Grok, OpenAI, OpenRouter, Groq, Together, local Ollama… any /chat/completions API.",
+    help: "Disabled by the model policy (primary-provider models only) while it is on. Any OpenAI-compatible /chat/completions endpoint (hosted or local).",
   },
   {
     key: "FALLBACK_API_KEY",
@@ -271,7 +271,7 @@ export const FIELDS: FieldDef[] = [
     secret: true,
     group: "AI brain (provider chain)",
     env: "FALLBACK_API_KEY",
-    help: "Disabled by the model policy (primary-provider models only) while it is on. Leave empty to reuse the xAI key below.",
+    help: "Disabled by the model policy (primary-provider models only) while it is on. Leave empty to reuse the fallback / optional LLM key below.",
   },
   {
     key: "FALLBACK_MODEL",
@@ -306,19 +306,19 @@ export const FIELDS: FieldDef[] = [
     default: "mock",
     options: ["mock", "veo"],
   },
-  { key: "GEMINI_API_KEY", label: "Google Gemini API key (Veo 3.1)", secret: true, group: "Video (first → last frame)", env: "GEMINI_API_KEY" },
-  { key: "VEO_MODEL", label: "Veo model", secret: false, group: "Video (first → last frame)", default: "veo-3.1-generate-preview" },
+  { key: "VIDEO_ENGINE_API_KEY", label: "External video engine API key", secret: true, group: "Video (first → last frame)", env: "VIDEO_ENGINE_API_KEY" },
+  { key: "VIDEO_ENGINE_MODEL", label: "External video model", secret: false, group: "Video (first → last frame)", default: "veo-3.1-generate-preview" },
   {
     key: "TTS_PROVIDER",
     label: "Voice provider",
     secret: false,
     group: "Voiceover (TTS)",
-    default: "meta-mms",
-    options: ["meta-mms"],
+    default: "voice",
+    options: ["voice"],
     help: "Self-hosted voice engine. Offline fallback: espeak-ng (system voice, not an AI model).",
   },
 
-  { key: "XAI_API_KEY", label: "xAI API key", secret: true, group: "Voiceover (TTS)", env: "XAI_API_KEY" },
+  { key: "LLM_FALLBACK_API_KEY", label: "Optional LLM / external TTS key", secret: true, group: "Voiceover (TTS)", env: "LLM_FALLBACK_API_KEY", help: "Used as the fallback LLM key when FALLBACK_API_KEY is empty, and as an optional external voice key when third-party TTS is enabled." },
   { key: "TTS_COMPAT_URL", label: "OpenAI-compatible TTS base URL", secret: false, group: "Voiceover (TTS)" },
   { key: "TTS_COMPAT_KEY", label: "OpenAI-compatible TTS key", secret: true, group: "Voiceover (TTS)" },
   {
@@ -456,37 +456,84 @@ export const FIELDS: FieldDef[] = [
   },
 ];
 
+/** Legacy env/db keys still honoured so an existing deployment keeps working after the rename. Not listed in the README. */
+const CONFIG_ALIASES: Record<string, string[]> = {
+  AI_PROVIDER_LOCK: ["META_ONLY"],
+  AI_API_KEY: ["META_API_KEY"],
+  AI_BASE_URL: ["META_BASE_URL"],
+  AI_TEXT_MODEL: ["META_TEXT_MODEL"],
+  AI_DIRECTOR_MODEL: ["META_DIRECTOR_MODEL"],
+  AI_CONTRIBUTOR_MODE: ["META_CONTRIBUTOR_MODE"],
+  AI_CONTRIBUTOR_OK: ["META_CONTRIBUTOR_OK"],
+  AI_REVIEW_MODEL: ["META_REVIEW_MODEL"],
+  AI_AGENT_MODEL: ["META_AGENT_MODEL"],
+  AI_ESCALATE_MODEL: ["META_ESCALATE_MODEL"],
+  AI_IMAGE_MODEL: ["META_IMAGE_MODEL"],
+  DIRECTOR_API_KEY: ["BASETEN_API_KEY"],
+  DIRECTOR_BASE_URL: ["BASETEN_BASE_URL"],
+  DIRECTOR_MODEL: ["BASETEN_MODEL"],
+  PRICE_DIRECTOR: ["PRICE_BASETEN"],
+  VIDEO_ENGINE_API_KEY: ["GEMINI_API_KEY"],
+  VIDEO_ENGINE_MODEL: ["VEO_MODEL"],
+  LLM_FALLBACK_API_KEY: ["XAI_API_KEY"],
+  EXTERNAL_TTS_API_KEY: ["ELEVENLABS_API_KEY"],
+  TTS_URL: ["MMS_TTS_URL"],
+  TTS_LANG: ["MMS_LANG"],
+};
+const CANONICAL: Record<string, string> = Object.fromEntries(
+  Object.entries(CONFIG_ALIASES).flatMap(([neu, olds]) => olds.map((o) => [o, neu])),
+);
+function keysToRead(key: string): string[] {
+  const canonical = CANONICAL[key] || key;
+  return [...new Set([canonical, ...(CONFIG_ALIASES[canonical] || [])])];
+}
+
 export function getConfig(key: string): string | undefined {
-  const f = FIELDS.find((x) => x.key === key);
-  const raw = db.getSetting(key);
-  if (raw) {
-    try {
-      return f?.secret ? decrypt(raw) : raw;
-    } catch {
-      /* rotated secret */
+  const canonical = CANONICAL[key] || key;
+  const f = FIELDS.find((x) => x.key === canonical);
+  for (const k of keysToRead(key)) {
+    const raw = db.getSetting(k);
+    if (raw) {
+      try {
+        return f?.secret ? decrypt(raw) : raw;
+      } catch {
+        /* rotated secret */
+      }
     }
   }
-  if (f?.env && process.env[f.env]) return process.env[f.env];
-  if (process.env[key]) return process.env[key];
+  for (const k of keysToRead(key)) {
+    if (process.env[k]) return process.env[k];
+  }
   return f?.default;
 }
 
 export async function setConfig(key: string, value: string | null) {
-  const f = FIELDS.find((x) => x.key === key);
+  const canonical = CANONICAL[key] || key;
+  const f = FIELDS.find((x) => x.key === canonical);
   if (!f) throw new Error("unknown key");
-  if (value === null || value === "") return db.setSetting(key, undefined);
-  return db.setSetting(key, f.secret ? encrypt(value) : value);
+  if (value === null || value === "") {
+    db.setSetting(canonical, undefined);
+    for (const old of CONFIG_ALIASES[canonical] || []) db.setSetting(old, undefined);
+    return;
+  }
+  db.setSetting(canonical, f.secret ? encrypt(value) : value);
+  // Avoid two sources of truth: once saved under the new key, drop the old db entry.
+  for (const old of CONFIG_ALIASES[canonical] || []) db.setSetting(old, undefined);
 }
 
 const VOICE_FIELDS = new Set(["DEFAULT_NARRATOR", "VOICE_FEMALE", "VOICE_MALE", "VOICE_CHILD"]);
-/** Admin-safe view: secrets masked, never the plaintext. Voice fields show Meta MMS shape ids, not legacy Edge names. */
+function canonicalTtsProvider(v?: string) {
+  return !v || v === "meta-mms" ? "voice" : v;
+}
+/** Admin-safe view: secrets masked, never the plaintext. Voice fields show current voice-shape ids, not legacy ids. */
 export function configView() {
   return FIELDS.map((f) => {
     let v = getConfig(f.key);
     if (VOICE_FIELDS.has(f.key)) v = canonicalVoice(v || f.default);
-    if (f.key === "TTS_PROVIDER" && (metaOnly() || getConfig("THIRD_PARTY_TTS") !== "on")) v = "meta-mms";
+    if (f.key === "TTS_PROVIDER" && (providerLock() || getConfig("THIRD_PARTY_TTS") !== "on")) v = "voice";
+    if (f.key === "TTS_PROVIDER") v = canonicalTtsProvider(v);
     if (f.key === "CU_SAFE_DOMAINS" && v) v = v.split(",").map((d) => d.trim()).filter((d) => d && d !== "example.com" && !d.endsWith(".example.com")).join(",");
-    const stored = !!db.getSetting(f.key);
+    const stored = keysToRead(f.key).some((k) => !!db.getSetting(k));
     return {
       ...f,
       set: !!v && v !== f.default ? true : !!v,
@@ -497,73 +544,74 @@ export function configView() {
 }
 
 export function liveStatus() {
-  const ttsId = metaOnly() || getConfig("THIRD_PARTY_TTS") !== "on" ? "meta-mms" : getConfig("TTS_PROVIDER") || "meta-mms";
+  const ttsId = canonicalTtsProvider(providerLock() || getConfig("THIRD_PARTY_TTS") !== "on" ? "voice" : getConfig("TTS_PROVIDER") || "voice");
   return {
-    meta: !!getConfig("META_API_KEY"),
-    metaOnly: metaOnly(),
+    primary: !!getConfig("AI_API_KEY"),
+    providerLock: providerLock(),
     llm: llmLabel(),
     video: hasVideoProvider(),
-    tts: ttsId === "meta-mms" ? "meta-mms" : ttsId,
-    ttsLabel: ttsId === "meta-mms" ? "Meta MMS-TTS (facebook/mms-tts)" : ttsId,
-    stt: "facebook/wav2vec2-base-960h",
-    sttLabel: "Meta wav2vec2 (facebook/wav2vec2-base-960h)",
+    tts: ttsId,
+    ttsLabel: ttsId === "voice" ? "Self-hosted voice engine" : ttsId,
+    stt: "speech-engine",
+    sttLabel: "Self-hosted speech recognition",
     youtube: !!getConfig("YOUTUBE_API_KEY"),
     contributor: contributorOn(),
   };
 }
 
 export function fallbackKey() {
-  return getConfig("FALLBACK_API_KEY") || (/x\.ai/.test(getConfig("FALLBACK_BASE_URL") || "") ? getConfig("XAI_API_KEY") : undefined);
+  return getConfig("FALLBACK_API_KEY") || (/x\.ai/.test(getConfig("FALLBACK_BASE_URL") || "") ? getConfig("LLM_FALLBACK_API_KEY") : undefined);
 }
 export function fallbackName() {
   const u = getConfig("FALLBACK_BASE_URL") || "";
-  return /x\.ai/.test(u)
-    ? "xAI Grok"
-    : /openai\.com/.test(u)
-      ? "OpenAI"
-      : /openrouter/.test(u)
-        ? "OpenRouter"
-        : /groq/.test(u)
-          ? "Groq"
-          : /omniroute|:20127/.test(u)
-            ? "OmniRoute"
-            : /localhost|127\.0/.test(u)
-              ? "Local LLM"
-              : "OpenAI-compatible";
+  return /localhost|127\.0/.test(u) ? "Local LLM" : "Fallback LLM";
 }
-export type Provider = "meta" | "baseten" | "fallback";
+export type Provider = "primary" | "director" | "fallback";
 export type LlmTask = "director" | "review" | "agent" | "general";
+/** Accept stored routing values from before the rename. */
+export function normalizeProviderPref(v?: string): Provider | "auto" {
+  const m: Record<string, Provider | "auto"> = {
+    meta: "primary",
+    baseten: "director",
+    primary: "primary",
+    director: "director",
+    fallback: "fallback",
+    auto: "auto",
+  };
+  return m[v || ""] || "auto";
+}
 /** Model policy: only the primary provider's models at runtime (on by default). */
-export const metaOnly = () => (getConfig("META_ONLY") || "on") !== "off";
+export const providerLock = () => (getConfig("AI_PROVIDER_LOCK") || "on") !== "off";
 export const motionBeta = () => getConfig("VIDEO_MOTION_BETA") === "on";
-export const META_ONLY_NOTE = "Disabled by the model policy (primary-provider models only).";
-const isMetaModel = (m?: string) => /muse|^meta-models\/|llama/i.test(m || "");
+export const PROVIDER_LOCK_NOTE = "Disabled by the model policy (primary-provider models only).";
+// When the lock is on, the Director provider may only run if its model is from the same family as the primary provider.
+const isPrimaryFamilyModel = (m?: string) => /muse|^meta-models\/|llama/i.test(m || "");
 export const providerLive = (x: Provider) =>
-  x === "meta"
-    ? !!getConfig("META_API_KEY")
-    : x === "baseten"
-      ? !!getConfig("BASETEN_API_KEY") && (!metaOnly() || isMetaModel(getConfig("BASETEN_MODEL") || "meta-models/muse-spark-open-1026"))
-      : !metaOnly() && !!fallbackKey();
-/** Ordered provider chain actually usable right now, per task (Admin → Task routing). Missing keys drop out; the fallback (OmniRoute) is last unless chosen. */
+  x === "primary"
+    ? !!getConfig("AI_API_KEY")
+    : x === "director"
+      ? !!getConfig("DIRECTOR_API_KEY") && (!providerLock() || isPrimaryFamilyModel(getConfig("DIRECTOR_MODEL") || "meta-models/muse-spark-open-1026"))
+      : !providerLock() && !!fallbackKey();
+/** Ordered provider chain actually usable right now, per task (Admin → Task routing). Missing keys drop out; the fallback is last unless chosen. */
 export function llmChain(task: LlmTask = "general"): Provider[] {
-  const pref = task === "general" ? getConfig("LLM_PRIMARY") || "auto" : getConfig("ROUTE_" + task.toUpperCase()) || "auto";
+  const pref = normalizeProviderPref(task === "general" ? getConfig("LLM_PRIMARY") || "auto" : getConfig("ROUTE_" + task.toUpperCase()) || "auto");
   const order: Provider[] =
     pref === "fallback"
-      ? ["fallback", "meta", "baseten"]
-      : pref === "baseten"
-        ? ["baseten", "meta", "fallback"]
-        : pref === "meta"
-          ? ["meta", "baseten", "fallback"]
-          : ["meta", "baseten", "fallback"];
+      ? ["fallback", "primary", "director"]
+      : pref === "director"
+        ? ["director", "primary", "fallback"]
+        : pref === "primary"
+          ? ["primary", "director", "fallback"]
+          : ["primary", "director", "fallback"];
   return order.filter(providerLive);
 }
-export const providerName = (x?: Provider) => (x === "meta" ? "Meta Muse" : x === "baseten" ? "Baseten" : x === "fallback" ? fallbackName() : "demo");
+export const providerName = (x?: Provider) => (x === "primary" ? "Primary AI" : x === "director" ? "Director" : x === "fallback" ? fallbackName() : "demo");
 export function llmLabel(task: LlmTask = "general") {
   return providerName(llmChain(task)[0]);
 }
 
 /** Contributor mode is strictly opt-in: Admin toggle ON *and* the access check passed. Never auto-selected. */
-export const contributorOn = () => !!getConfig("META_API_KEY") && getConfig("META_CONTRIBUTOR_MODE") === "on" && getConfig("META_CONTRIBUTOR_OK") === "yes";
+export const contributorOn = () => !!getConfig("AI_API_KEY") && getConfig("AI_CONTRIBUTOR_MODE") === "on" && getConfig("AI_CONTRIBUTOR_OK") === "yes";
 
 /** true when a real (non-demo) video provider is configured — read lazily to avoid an import cycle */
 function hasVideoProvider() {
@@ -571,10 +619,10 @@ function hasVideoProvider() {
     const raw = db.getSetting("VIDEO_PROVIDERS");
     const list = raw ? (JSON.parse(raw) as { id: string; type: string; enabled: boolean }[]) : [];
     if (getConfig("VIDEO_MOTION_BETA") === "on" && list.some((p) => p.enabled && p.type === "runpod" && !!db.getSetting("VIDEO_KEY_" + p.id))) return true;
-    if (metaOnly()) return false;
+    if (providerLock()) return false;
     return (
       list.some((p) => p.enabled && p.type !== "mock" && p.type !== "runpod" && (p.type === "ltx-comfy" || !!db.getSetting("VIDEO_KEY_" + p.id))) ||
-      (getConfig("VIDEO_PROVIDER") === "veo" && !!getConfig("GEMINI_API_KEY"))
+      (getConfig("VIDEO_PROVIDER") === "veo" && !!getConfig("VIDEO_ENGINE_API_KEY"))
     );
   } catch {
     return false;

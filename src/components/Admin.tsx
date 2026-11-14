@@ -81,7 +81,7 @@ export function Admin() {
         {data && (
           <div className="flex w-full flex-wrap gap-2">
             {[
-              ["AI engine", data.status.meta],
+              ["AI engine", data.status.primary],
               ["Video engine", data.status.video],
               ["YouTube API", data.status.youtube],
             ].map(([l, v]) => (
@@ -229,12 +229,12 @@ function Group({ title, fields, onSaved }: { title: string; fields: Field[]; onS
 
 const TESTS: Record<string, { kind: string; label: string }[]> = {
   "Primary AI provider": [
-    { kind: "meta", label: "Test provider key" },
+    { kind: "primary", label: "Test provider key" },
     { kind: "contributor", label: "Check contributor access" },
     { kind: "computer", label: "Test computer use" },
     { kind: "compare", label: "Compare agent vs escalation model" },
   ],
-  "Director AI provider": [{ kind: "baseten", label: "Test Director key" }],
+  "Director AI provider": [{ kind: "director", label: "Test Director key" }],
   "AI brain (provider chain)": [{ kind: "fallback", label: "Test fallback" }],
   "Research agent": [{ kind: "computer", label: "Test computer use" }],
 };

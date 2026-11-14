@@ -10,9 +10,9 @@ services:
       resources:
         limits: { cpus: "1.0", memory: 1536M }
   # Self-hosted voice service: text-to-speech + speech recognition for the clarity check.
-  # The app reaches it as http://tts:8000 (MMS_TTS_URL). Internal only.
+  # The app reaches it as http://tts:8000 (TTS_URL). Internal only.
   tts:
-    build: ./services/mms-tts
+    build: ./services/tts
     init: true
     restart: unless-stopped
     environment:
@@ -25,7 +25,7 @@ services:
     env_file: .env
     environment:
       DATA_DIR: /data
-      MMS_TTS_URL: http://tts:8000
+      TTS_URL: http://tts:8000
     volumes: ["opie-data:/data"]
     depends_on: [desk, tts]
     restart: unless-stopped

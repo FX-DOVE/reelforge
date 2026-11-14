@@ -1,11 +1,11 @@
 /**
  * Brainstorm with AI, autonomous: the user's prompt starts a durable background run that researches on YouTube,
- * the web and the agent's own desktop browser, then Muse Spark (Meta) writes ONE complete script with the genre skill,
+ * the web and the agent's own desktop browser, then the primary AI writes ONE complete script with the genre skill,
  * fills the project (idea, title, script, bible) — no "pick an idea" step. State lives on the project (survives refresh).
  */
 import { nanoid } from "nanoid";
 import { db } from "./db";
-import { chatP, llmLive, parseJson, structured } from "./providers/meta";
+import { chatP, llmLive, parseJson, structured } from "./providers/ai";
 import { getSession, startResearch, type Session } from "./research";
 import { pickGenre, genreFor, extractAssets, fitLength } from "./studio";
 import { genreBrief } from "./genres";

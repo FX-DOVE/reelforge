@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { db, MEDIA_DIR } from "../db";
 import { decrypt, encrypt, mask } from "../crypto";
-import { getConfig, metaOnly, motionBeta, META_ONLY_NOTE } from "../config";
+import { getConfig, providerLock, motionBeta, PROVIDER_LOCK_NOTE } from "../config";
 import { aspectSize, type Aspect } from "../types";
 import { mockVideo, veoVideo, type VideoRequest } from "./video";
 
@@ -142,10 +142,10 @@ const DEMO: VideoProviderCfg = {
   costPerSec: 0,
 };
 
-/** Model policy gating: while META_ONLY is on, no third-party video provider can run, including Runpod/LTX. The beta switch only applies when that rule is off. */
+/** Model policy gating: while AI_PROVIDER_LOCK is on, no third-party video provider can run, including Runpod/LTX. The beta switch only applies when that rule is off. */
 export function allowed(p: { type: VideoType; id: string; enabled?: boolean }) {
   if (p.type === "mock") return true;
-  if (metaOnly()) return false;
+  if (providerLock()) return false;
   if (p.type === "runpod") return motionBeta() && !!providerKey(p.id);
   return p.type === "ltx-comfy" || !!providerKey(p.id);
 }
@@ -160,13 +160,13 @@ export function listProviders(): VideoProviderCfg[] {
     list = [];
   }
   // migrate the legacy single Veo setting
-  if (!raw && getConfig("GEMINI_API_KEY"))
+  if (!raw && getConfig("VIDEO_ENGINE_API_KEY"))
     list.push({
       ...(PRESETS.veo as VideoProviderCfg),
       id: "veo",
       type: "veo",
       enabled: getConfig("VIDEO_PROVIDER") === "veo",
-      model: getConfig("VEO_MODEL") || "veo-3.1-generate-preview",
+      model: getConfig("VIDEO_ENGINE_MODEL") || "veo-3.1-generate-preview",
     });
   if (!list.some((p) => p.type === "mock")) list.push(DEMO);
   return list;
@@ -174,7 +174,7 @@ export function listProviders(): VideoProviderCfg[] {
 export const providerKey = (id: string) => {
   const r = db.getSetting("VIDEO_KEY_" + id);
   try {
-    return r ? decrypt(r) : id === "veo" ? getConfig("GEMINI_API_KEY") : undefined;
+    return r ? decrypt(r) : id === "veo" ? getConfig("VIDEO_ENGINE_API_KEY") : undefined;
   } catch {
     return undefined;
   }
@@ -204,7 +204,7 @@ export const adminView = () =>
   listProviders().map((p) => ({
     ...p,
     key: providerKey(p.id) ? mask(providerKey(p.id)!) : "",
-    blocked: !allowed(p) && p.type !== "mock" ? (metaOnly() ? META_ONLY_NOTE : p.type === "runpod" ? "Off — turn on Admin → Platform → Model policy → Video motion (beta) (and turn the in-house-only policy off)" : undefined) : undefined,
+    blocked: !allowed(p) && p.type !== "mock" ? (providerLock() ? PROVIDER_LOCK_NOTE : p.type === "runpod" ? "Off — turn on Admin → Platform → Model policy → Video motion (beta) (and turn the in-house-only policy off)" : undefined) : undefined,
   }));
 /** Users never see vendor or model names here — only neutral studio-engine labels. */
 export const publicView = () => {
@@ -587,7 +587,7 @@ async function runpodMotion(c: VideoProviderCfg, key: string, r: VideoRequest, o
 }
 
 export async function runProvider(c: VideoProviderCfg, r: VideoRequest, on: Progress = () => {}) {
-  if (!allowed(c)) throw new Error(metaOnly() ? META_ONLY_NOTE : c.type === "runpod" ? "Video motion (beta) is off" : `${c.name}: ${META_ONLY_NOTE}`);
+  if (!allowed(c)) throw new Error(providerLock() ? PROVIDER_LOCK_NOTE : c.type === "runpod" ? "Video motion (beta) is off" : `${c.name}: ${PROVIDER_LOCK_NOTE}`);
   const req = { ...r, durationSec: Math.max(1, Math.min(r.durationSec, c.maxDuration)), endFrame: c.firstLast ? r.endFrame : undefined };
   const key = providerKey(c.id);
   if (c.type !== "mock" && c.type !== "ltx-comfy" && !key) throw new Error(`${shownName(c)}: no API key saved`);

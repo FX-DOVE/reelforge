@@ -3,10 +3,10 @@ import { useEffect, useState } from "react";
 import { CheckCircle2, Circle, CircleDot } from "lucide-react";
 import { Spinner } from "../ui";
 
-type Used = { provider: string; model: string; meta: boolean; calls: number; tokens: number; images: number; usd: number; last: string };
-type Planned = { provider: string; model: string; meta: boolean };
+type Used = { provider: string; model: string; primary: boolean; calls: number; tokens: number; images: number; usd: number; last: string };
+type Planned = { provider: string; model: string; primary: boolean };
 type Stage = { id: string; title: string; done: boolean; detail: string; used: Used[]; planned: Planned[] };
-export type PipelineData = { stages: Stage[]; contributor: boolean; totals: { calls: number; metaCalls: number; usd: number } };
+export type PipelineData = { stages: Stage[]; contributor: boolean; totals: { calls: number; primaryCalls: number; usd: number } };
 
 const TAB: Record<string, string> = {
   idea: "script",
@@ -38,13 +38,13 @@ function EngineMark() {
 }
 function Chip({ m, n, dim }: { m: Planned; n?: number; dim?: boolean }) {
   const name = prettyModel(m.model);
-  const via = m.meta ? "" : m.provider === "Demo" ? "" : m.provider;
+  const via = (m.primary) ? "" : m.provider === "Demo" ? "" : m.provider;
   return (
     <span
       title={m.model}
-      className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] leading-5 ${m.meta ? "border-sky-400/30 bg-sky-500/10 text-sky-100" : "border-white/10 bg-white/[0.04] text-ink-300"} ${dim ? "opacity-75" : ""}`}
+      className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] leading-5 ${(m.primary) ? "border-sky-400/30 bg-sky-500/10 text-sky-100" : "border-white/10 bg-white/[0.04] text-ink-300"} ${dim ? "opacity-75" : ""}`}
     >
-      {m.meta ? <EngineMark /> : null}
+      {(m.primary) ? <EngineMark /> : null}
       <span className="truncate">{name}</span>
       {via ? <span className="text-ink-400"> · {via}</span> : null}
       {n ? <span className="text-ink-400"> × {n}</span> : null}

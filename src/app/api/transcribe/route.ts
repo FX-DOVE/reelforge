@@ -13,7 +13,7 @@ const MAX_BYTES = 6_000_000,
   MAX_SECONDS = 61;
 let busy = 0; // the voice box is tiny — at most 2 clips at once
 
-/** Voice input → text with Meta wav2vec2 (self-hosted). Signed-in users only, rate limited, ≤60 s per clip. */
+/** Voice input → text with the self-hosted speech engine. Signed-in users only, rate limited, ≤60 s per clip. */
 export async function POST(req: Request) {
   const u = await currentUser();
   if (!u) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
